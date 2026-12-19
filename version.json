@@ -1,0 +1,16 @@
+{
+  "latestVersion": "1.0.0",
+  "minSupportedVersion": "1.0.0",
+  "releasedAt": "2026-12-19",
+  "changelog": [
+    "Initial release synced with live Harva CRM workspace",
+    "Locked 6-stage follow-up pipeline with 3x daily reminders & auto-clear",
+    "Offline-first SQLite sync queue, App Lock PIN/biometrics, and Bank-Statement A4 PDF export"
+  ],
+  "android": {
+    "latestVersion": "1.0.0",
+    "actionLabel": "Download Update (APK)",
+    "apkUrl": "https://github.com/chetannn77/crm-tool-flutter-android/releases/latest/download/app-release.apk",
+    "playStoreUrl": ""
+  }
+}
