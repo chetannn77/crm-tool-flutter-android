@@ -1,16 +1,31 @@
 {
-  "latestVersion": "1.0.0",
+  "latestVersion": "1.1.0",
   "minSupportedVersion": "1.0.0",
-  "releasedAt": "2026-12-19",
+  "releasedAt": "2026-12-21",
+  "apkUrl": "https://github.com/chetannn77/crm-tool-flutter-android/releases/latest/download/app-release.apk",
+  "apkSha256": "ae7c2d65414bd6112e2f9868c1ad771f52e6cc0d1fb786bbb195da54cbd26357",
+  "windowsVersion": "1.1.0",
+  "windowsUrl": "https://github.com/chetannn77/crm-tool-flutter-android/releases/latest/download/CRM-TOOL-Setup-v1.1.0.exe",
+  "windowsPortableUrl": "https://github.com/chetannn77/crm-tool-flutter-android/releases/latest/download/CRM-TOOL-Windows-v1.1.0-portable.zip",
+  "windowsSha256": "24228c113a9e8d049f8c3871194db8fd1e56f01fcfc8c30b95bcb9cb78b655de",
   "changelog": [
-    "Initial release synced with live Harva CRM workspace",
-    "Locked 6-stage follow-up pipeline with 3x daily reminders & auto-clear",
-    "Offline-first SQLite sync queue, App Lock PIN/biometrics, and Bank-Statement A4 PDF export"
+    "Supabase Realtime debounced sync + auto-sync on Android resume and Windows focus",
+    "Seamless in-app updater with SHA-256 verification and in-place Android/Windows install",
+    "Production Windows desktop app: single-instance lock, system tray, toast reminders, keyboard shortcuts, responsive sidebar, and Save As PDF/CSV/JSON",
+    "Encrypted fallback storage when Windows Credential Manager is unavailable"
   ],
   "android": {
-    "latestVersion": "1.0.0",
+    "latestVersion": "1.1.0",
     "actionLabel": "Download Update (APK)",
     "apkUrl": "https://github.com/chetannn77/crm-tool-flutter-android/releases/latest/download/app-release.apk",
+    "apkSha256": "ae7c2d65414bd6112e2f9868c1ad771f52e6cc0d1fb786bbb195da54cbd26357",
     "playStoreUrl": ""
+  },
+  "windows": {
+    "latestVersion": "1.1.0",
+    "actionLabel": "Update App (Windows)",
+    "installerUrl": "https://github.com/chetannn77/crm-tool-flutter-android/releases/latest/download/CRM-TOOL-Setup-v1.1.0.exe",
+    "portableUrl": "https://github.com/chetannn77/crm-tool-flutter-android/releases/latest/download/CRM-TOOL-Windows-v1.1.0-portable.zip",
+    "sha256": "24228c113a9e8d049f8c3871194db8fd1e56f01fcfc8c30b95bcb9cb78b655de"
   }
 }
