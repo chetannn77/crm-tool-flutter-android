@@ -8,7 +8,8 @@ import 'package:local_auth/local_auth.dart';
 
 import 'secure_kv_store.dart';
 
-export 'secure_kv_store.dart' show SecureKVStore, SafeSecureKVStore, EncryptedFileKVStore;
+export 'secure_kv_store.dart'
+    show SecureKVStore, SafeSecureKVStore, EncryptedFileKVStore;
 
 class AppLockConfig {
   const AppLockConfig({
@@ -28,13 +29,13 @@ class AppLockConfig {
   final int lockedUntilMs;
 
   Map<String, dynamic> toJson() => {
-        'salt': salt,
-        'hash': hash,
-        'timeoutMinutes': timeoutMinutes,
-        'biometricEnabled': biometricEnabled,
-        'attempts': attempts,
-        'lockedUntilMs': lockedUntilMs,
-      };
+    'salt': salt,
+    'hash': hash,
+    'timeoutMinutes': timeoutMinutes,
+    'biometricEnabled': biometricEnabled,
+    'attempts': attempts,
+    'lockedUntilMs': lockedUntilMs,
+  };
 
   static AppLockConfig? fromJsonString(String? raw) {
     if (raw == null || raw.isEmpty) return null;
@@ -61,18 +62,17 @@ class AppLockConfig {
 }
 
 class AppLockService {
-  AppLockService({
-    SecureKVStore? store,
-    LocalAuthentication? localAuth,
-  })  : _store = store ?? SafeSecureKVStore(),
-        _localAuth = localAuth ?? LocalAuthentication();
+  AppLockService({SecureKVStore? store, LocalAuthentication? localAuth})
+    : _store = store ?? SafeSecureKVStore(),
+      _localAuth = localAuth ?? LocalAuthentication();
 
   final SecureKVStore _store;
   final LocalAuthentication _localAuth;
 
   String _key(String accountId) => 'crm_app_lock_$accountId';
 
-  static bool isValidPin(String pin) => RegExp(r'^\d{4,6}$').hasMatch(pin.trim());
+  static bool isValidPin(String pin) =>
+      RegExp(r'^\d{4,6}$').hasMatch(pin.trim());
 
   String _randomSalt() {
     final rng = Random.secure();
@@ -177,9 +177,13 @@ class AppLockService {
     );
     await _store.write(_key(accountId), jsonEncode(updated.toJson()));
     if (lockUntil > 0) {
-      throw const FormatException('Too many wrong PIN attempts. Locked for 30 seconds.');
+      throw const FormatException(
+        'Too many wrong PIN attempts. Locked for 30 seconds.',
+      );
     }
-    throw FormatException('Incorrect PIN. ${5 - nextAttempts} attempt(s) left.');
+    throw FormatException(
+      'Incorrect PIN. ${5 - nextAttempts} attempt(s) left.',
+    );
   }
 
   Future<bool> canUseBiometrics() async {

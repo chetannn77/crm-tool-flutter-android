@@ -28,7 +28,10 @@ abstract class HarvaRemoteApi {
     required int from,
     required int to,
   });
-  Future<List<Map<String, dynamic>>> selectColumns(String table, String columns);
+  Future<List<Map<String, dynamic>>> selectColumns(
+    String table,
+    String columns,
+  );
 }
 
 class SupabaseHarvaRemoteApi implements HarvaRemoteApi {
@@ -38,8 +41,11 @@ class SupabaseHarvaRemoteApi implements HarvaRemoteApi {
 
   @override
   Future<bool> existsById(String table, String id) async {
-    final existing =
-        await client.from(table).select('id').eq('id', id).maybeSingle();
+    final existing = await client
+        .from(table)
+        .select('id')
+        .eq('id', id)
+        .maybeSingle();
     return existing != null;
   }
 
@@ -63,11 +69,9 @@ class SupabaseHarvaRemoteApi implements HarvaRemoteApi {
     required int from,
     required int to,
   }) async {
-    final rows = await client
-        .from(table)
-        .select('*')
-        .order('id')
-        .range(from, to) as List;
+    final rows =
+        await client.from(table).select('*').order('id').range(from, to)
+            as List;
     return List<Map<String, dynamic>>.from(rows);
   }
 
@@ -143,7 +147,9 @@ class HarvaSchemaAdapter {
     return s.length >= 10 ? s.substring(0, 10) : s;
   }
 
-  static Map<String, dynamic> toHarvaClientUpdate(Map<String, dynamic> payload) {
+  static Map<String, dynamic> toHarvaClientUpdate(
+    Map<String, dynamic> payload,
+  ) {
     final rawPhone = (payload['phone'] ?? '').toString().trim();
     final normPhone = ContactUtils.normalizePhone(rawPhone);
     return {
@@ -157,7 +163,9 @@ class HarvaSchemaAdapter {
     };
   }
 
-  static Map<String, dynamic> toHarvaClientInsert(Map<String, dynamic> payload) {
+  static Map<String, dynamic> toHarvaClientInsert(
+    Map<String, dynamic> payload,
+  ) {
     return {
       'id': payload['id'],
       ...toHarvaClientUpdate(payload),
@@ -171,7 +179,8 @@ class HarvaSchemaAdapter {
   }) {
     final stage = normalizeStageToServer(payload['stage'] as String?);
     final quotedPaise = (payload['quoted_amount_paise'] as num?)?.toInt() ?? 0;
-    final confirmedPaise = (payload['confirmed_amount_paise'] as num?)?.toInt() ?? 0;
+    final confirmedPaise =
+        (payload['confirmed_amount_paise'] as num?)?.toInt() ?? 0;
     final effectivePaise = confirmedPaise > 0 ? confirmedPaise : quotedPaise;
 
     final rawExtRef = (payload['external_quote_ref'] ?? '').toString().trim();
@@ -190,9 +199,13 @@ class HarvaSchemaAdapter {
       'measurements_notes': notesText.isEmpty ? null : notesText,
       'stage': stage,
       'quote_amount': paiseToRupees(effectivePaise),
-      'next_followup_date': stage == 'Completed' ? null : _dateOnly(payload['next_followup_date']),
+      'next_followup_date': stage == 'Completed'
+          ? null
+          : _dateOnly(payload['next_followup_date']),
       'quote_link': quoteLink,
-      'lost_reason': stage == 'Lost' ? normalizeLostReason(payload['lost_reason'] as String?) : null,
+      'lost_reason': stage == 'Lost'
+          ? normalizeLostReason(payload['lost_reason'] as String?)
+          : null,
       'is_deleted': (payload['is_deleted'] as bool?) ?? false,
       'deleted_at': payload['deleted_at'],
     };
@@ -210,7 +223,8 @@ class HarvaSchemaAdapter {
     Map<String, dynamic> payload, {
     required bool includeAdditive,
   }) {
-    final receivedPaise = (payload['received_amount_paise'] as num?)?.toInt() ?? 0;
+    final receivedPaise =
+        (payload['received_amount_paise'] as num?)?.toInt() ?? 0;
     return {
       'id': payload['id'],
       ...toHarvaDealUpdate(payload, includeAdditive: includeAdditive),
@@ -219,7 +233,9 @@ class HarvaSchemaAdapter {
     };
   }
 
-  static Map<String, dynamic> toHarvaActivityInsert(Map<String, dynamic> payload) {
+  static Map<String, dynamic> toHarvaActivityInsert(
+    Map<String, dynamic> payload,
+  ) {
     return {
       'id': payload['id'],
       'deal_id': payload['deal_id'],
@@ -229,7 +245,9 @@ class HarvaSchemaAdapter {
     };
   }
 
-  static Map<String, dynamic> toHarvaPaymentInsert(Map<String, dynamic> payload) {
+  static Map<String, dynamic> toHarvaPaymentInsert(
+    Map<String, dynamic> payload,
+  ) {
     final paise = (payload['amount_paise'] as num).toInt();
     return {
       'id': payload['id'],
@@ -247,7 +265,9 @@ class HarvaSchemaAdapter {
     Map<String, dynamic> row, {
     String workspaceId = harvaSharedWorkspaceId,
   }) {
-    final created = (row['created_at'] ?? DateTime.now().toUtc().toIso8601String()).toString();
+    final created =
+        (row['created_at'] ?? DateTime.now().toUtc().toIso8601String())
+            .toString();
     final updated = (row['updated_at'] ?? created).toString();
     return {
       'id': row['id'],
@@ -270,14 +290,18 @@ class HarvaSchemaAdapter {
   }) {
     final stage = DealStage.fromValue(row['stage'] as String?);
     final quotePaise = rupeesToPaise(row['quote_amount']);
-    final explicitConfirmedPaise = row.containsKey('confirmed_amount') && row['confirmed_amount'] != null
+    final explicitConfirmedPaise =
+        row.containsKey('confirmed_amount') && row['confirmed_amount'] != null
         ? rupeesToPaise(row['confirmed_amount'])
         : null;
     final isConfirmedStage =
         stage == DealStage.confirmedWorking || stage == DealStage.completed;
-    final confirmedPaise = explicitConfirmedPaise ?? (isConfirmedStage ? quotePaise : 0);
+    final confirmedPaise =
+        explicitConfirmedPaise ?? (isConfirmedStage ? quotePaise : 0);
     final receivedPaise = rupeesToPaise(row['advance_paid']);
-    final created = (row['created_at'] ?? DateTime.now().toUtc().toIso8601String()).toString();
+    final created =
+        (row['created_at'] ?? DateTime.now().toUtc().toIso8601String())
+            .toString();
     final updated = (row['updated_at'] ?? created).toString();
 
     return {
@@ -290,7 +314,8 @@ class HarvaSchemaAdapter {
       'confirmed_amount_paise': confirmedPaise,
       'amount_locked': (row['amount_locked'] as bool?) ?? isConfirmedStage,
       'received_amount_paise': receivedPaise,
-      'external_quote_ref': (row['external_quote_ref'] ?? row['quote_link'] ?? '').toString(),
+      'external_quote_ref':
+          (row['external_quote_ref'] ?? row['quote_link'] ?? '').toString(),
       'notes': (row['measurements_notes'] ?? '').toString(),
       'lost_reason': (row['lost_reason'] ?? '').toString(),
       'next_followup_date': _dateOnly(row['next_followup_date']),
@@ -306,7 +331,9 @@ class HarvaSchemaAdapter {
     Map<String, dynamic> row, {
     String workspaceId = harvaSharedWorkspaceId,
   }) {
-    final created = (row['created_at'] ?? DateTime.now().toUtc().toIso8601String()).toString();
+    final created =
+        (row['created_at'] ?? DateTime.now().toUtc().toIso8601String())
+            .toString();
     return {
       'id': row['id'],
       'workspace_id': workspaceId,
@@ -321,14 +348,17 @@ class HarvaSchemaAdapter {
     Map<String, dynamic> row, {
     String workspaceId = harvaSharedWorkspaceId,
   }) {
-    final created = (row['created_at'] ?? DateTime.now().toUtc().toIso8601String()).toString();
+    final created =
+        (row['created_at'] ?? DateTime.now().toUtc().toIso8601String())
+            .toString();
     return {
       'id': row['id'],
       'workspace_id': workspaceId,
       'deal_id': row['deal_id'],
       'amount_paise': rupeesToPaise(row['amount']),
       'payment_mode': (row['payment_mode'] ?? 'UPI').toString(),
-      'payment_date': _dateOnly(row['payment_date']) ?? created.substring(0, 10),
+      'payment_date':
+          _dateOnly(row['payment_date']) ?? created.substring(0, 10),
       'reference_note': (row['reference_note'] ?? '').toString(),
       'receipt_number': (row['receipt_number'] ?? '').toString(),
       'created_at': created,
@@ -352,8 +382,13 @@ class SupabaseSyncGateway implements RemoteSyncGateway {
   }
 
   @override
-  Future<void> insertIdempotent(String table, Map<String, dynamic> payload) async {
-    await client.from(table).upsert(payload, onConflict: 'id', ignoreDuplicates: true);
+  Future<void> insertIdempotent(
+    String table,
+    Map<String, dynamic> payload,
+  ) async {
+    await client
+        .from(table)
+        .upsert(payload, onConflict: 'id', ignoreDuplicates: true);
   }
 
   @override
@@ -382,7 +417,7 @@ class SupabaseSyncGateway implements RemoteSyncGateway {
 
 class HarvaSupabaseSyncGateway implements RemoteSyncGateway {
   HarvaSupabaseSyncGateway(SupabaseClient client)
-      : _api = SupabaseHarvaRemoteApi(client);
+    : _api = SupabaseHarvaRemoteApi(client);
 
   HarvaSupabaseSyncGateway.withApi(HarvaRemoteApi api) : _api = api;
 
@@ -518,7 +553,10 @@ class HarvaSupabaseSyncGateway implements RemoteSyncGateway {
   }
 
   @override
-  Future<void> insertIdempotent(String table, Map<String, dynamic> payload) async {
+  Future<void> insertIdempotent(
+    String table,
+    Map<String, dynamic> payload,
+  ) async {
     final mapped = switch (table) {
       'deal_activities' => HarvaSchemaAdapter.toHarvaActivityInsert(payload),
       'deal_payments' => HarvaSchemaAdapter.toHarvaPaymentInsert(payload),
@@ -527,21 +565,28 @@ class HarvaSupabaseSyncGateway implements RemoteSyncGateway {
     try {
       await _api.insertRow(table, mapped);
     } on PostgrestException catch (e) {
-      if (e.code == '23505' && await _api.existsById(table, payload['id'] as String)) {
+      if (e.code == '23505' &&
+          await _api.existsById(table, payload['id'] as String)) {
         return;
       }
       rethrow;
     }
   }
 
-  Future<void> _upsertOptionalSetting(String id, Map<String, dynamic> payload) async {
+  Future<void> _upsertOptionalSetting(
+    String id,
+    Map<String, dynamic> payload,
+  ) async {
     if (!_supportsSettingsTable) return;
     try {
       final exists = await _api.existsById('crm_app_settings', id);
       if (exists) {
         await _api.updateRowById('crm_app_settings', id, {'payload': payload});
       } else {
-        await _api.insertRow('crm_app_settings', {'id': id, 'payload': payload});
+        await _api.insertRow('crm_app_settings', {
+          'id': id,
+          'payload': payload,
+        });
       }
     } on PostgrestException catch (e) {
       if (_isOptionalTableUnavailable(e)) {
@@ -589,7 +634,10 @@ class HarvaSupabaseSyncGateway implements RemoteSyncGateway {
     final prefs = <Map<String, dynamic>>[];
     if (_supportsSettingsTable) {
       try {
-        final settings = await _api.selectColumns('crm_app_settings', 'id, payload');
+        final settings = await _api.selectColumns(
+          'crm_app_settings',
+          'id, payload',
+        );
         for (final row in settings) {
           final id = (row['id'] ?? '').toString();
           final body = row['payload'];
@@ -614,16 +662,36 @@ class HarvaSupabaseSyncGateway implements RemoteSyncGateway {
       'workspaces': workspaces,
       'user_preferences': prefs,
       'clients': rawResults[0]
-          .map((r) => HarvaSchemaAdapter.fromHarvaClientRow(r, workspaceId: workspaceId))
+          .map(
+            (r) => HarvaSchemaAdapter.fromHarvaClientRow(
+              r,
+              workspaceId: workspaceId,
+            ),
+          )
           .toList(),
       'deals': rawResults[1]
-          .map((r) => HarvaSchemaAdapter.fromHarvaDealRow(r, workspaceId: workspaceId))
+          .map(
+            (r) => HarvaSchemaAdapter.fromHarvaDealRow(
+              r,
+              workspaceId: workspaceId,
+            ),
+          )
           .toList(),
       'deal_activities': rawResults[2]
-          .map((r) => HarvaSchemaAdapter.fromHarvaActivityRow(r, workspaceId: workspaceId))
+          .map(
+            (r) => HarvaSchemaAdapter.fromHarvaActivityRow(
+              r,
+              workspaceId: workspaceId,
+            ),
+          )
           .toList(),
       'deal_payments': rawResults[3]
-          .map((r) => HarvaSchemaAdapter.fromHarvaPaymentRow(r, workspaceId: workspaceId))
+          .map(
+            (r) => HarvaSchemaAdapter.fromHarvaPaymentRow(
+              r,
+              workspaceId: workspaceId,
+            ),
+          )
           .toList(),
     };
   }
@@ -654,10 +722,11 @@ class SyncEngine {
     required String userId,
     bool pullAfterDrain = true,
   }) async {
-    final queue = await (db.select(db.syncOutbox)
-          ..where((t) => t.workspaceId.equals(workspaceId))
-          ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
-        .get();
+    final queue =
+        await (db.select(db.syncOutbox)
+              ..where((t) => t.workspaceId.equals(workspaceId))
+              ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+            .get();
 
     var synced = 0;
     for (final op in queue) {
@@ -676,15 +745,17 @@ class SyncEngine {
         final wrapped = error is SyncTableException
             ? error
             : SyncTableException(op.entityTable, error);
-        await (db.update(db.syncOutbox)..where((t) => t.id.equals(op.id))).write(
+        await (db.update(
+          db.syncOutbox,
+        )..where((t) => t.id.equals(op.id))).write(
           SyncOutboxCompanion(
             retryCount: Value(op.retryCount + 1),
             lastError: Value(ContactUtils.friendlyError(wrapped)),
           ),
         );
-        final remaining = await (db.select(db.syncOutbox)
-              ..where((t) => t.workspaceId.equals(workspaceId)))
-            .get();
+        final remaining = await (db.select(
+          db.syncOutbox,
+        )..where((t) => t.workspaceId.equals(workspaceId))).get();
         return SyncResult(
           syncedCount: synced,
           remainingCount: remaining.length,
@@ -706,42 +777,68 @@ class SyncEngine {
     Map<String, List<Map<String, dynamic>>> remote,
   ) async {
     await db.transaction(() async {
-      for (final row in remote['workspaces'] ?? const <Map<String, dynamic>>[]) {
-        await db.into(db.workspaces).insertOnConflictUpdate(
+      for (final row
+          in remote['workspaces'] ?? const <Map<String, dynamic>>[]) {
+        await db
+            .into(db.workspaces)
+            .insertOnConflictUpdate(
               WorkspacesCompanion.insert(
                 id: row['id'] as String,
-                companyName: Value((row['company_name'] as String?) ?? 'CRM TOOL'),
+                companyName: Value(
+                  (row['company_name'] as String?) ?? 'CRM TOOL',
+                ),
                 businessPhone: Value((row['business_phone'] as String?) ?? ''),
-                businessAddress: Value((row['business_address'] as String?) ?? ''),
+                businessAddress: Value(
+                  (row['business_address'] as String?) ?? '',
+                ),
                 gstin: Value((row['gstin'] as String?) ?? ''),
-                bankUpiDetails: Value((row['bank_upi_details'] as String?) ?? ''),
+                bankUpiDetails: Value(
+                  (row['bank_upi_details'] as String?) ?? '',
+                ),
                 updatedAt: DateTime.parse(row['updated_at'] as String),
               ),
             );
       }
 
-      for (final row in remote['user_preferences'] ?? const <Map<String, dynamic>>[]) {
-        await db.into(db.userPreferences).insertOnConflictUpdate(
+      for (final row
+          in remote['user_preferences'] ?? const <Map<String, dynamic>>[]) {
+        await db
+            .into(db.userPreferences)
+            .insertOnConflictUpdate(
               UserPreferencesCompanion.insert(
                 userId: row['user_id'] as String,
                 workspaceId: row['workspace_id'] as String,
                 themeMode: Value((row['theme_mode'] as String?) ?? 'system'),
                 compactMode: Value((row['compact_mode'] as bool?) ?? false),
-                remindersEnabled: Value((row['reminders_enabled'] as bool?) ?? true),
+                remindersEnabled: Value(
+                  (row['reminders_enabled'] as bool?) ?? true,
+                ),
                 morningTime: Value((row['morning_time'] as String?) ?? '09:00'),
-                afternoonTime: Value((row['afternoon_time'] as String?) ?? '14:00'),
+                afternoonTime: Value(
+                  (row['afternoon_time'] as String?) ?? '14:00',
+                ),
                 eveningTime: Value((row['evening_time'] as String?) ?? '18:00'),
-                morningEnabled: Value((row['morning_enabled'] as bool?) ?? true),
-                afternoonEnabled: Value((row['afternoon_enabled'] as bool?) ?? true),
-                eveningEnabled: Value((row['evening_enabled'] as bool?) ?? true),
-                onboardingCompleted: Value((row['onboarding_completed'] as bool?) ?? false),
+                morningEnabled: Value(
+                  (row['morning_enabled'] as bool?) ?? true,
+                ),
+                afternoonEnabled: Value(
+                  (row['afternoon_enabled'] as bool?) ?? true,
+                ),
+                eveningEnabled: Value(
+                  (row['evening_enabled'] as bool?) ?? true,
+                ),
+                onboardingCompleted: Value(
+                  (row['onboarding_completed'] as bool?) ?? false,
+                ),
                 updatedAt: DateTime.parse(row['updated_at'] as String),
               ),
             );
       }
 
       for (final row in remote['clients'] ?? const <Map<String, dynamic>>[]) {
-        await db.into(db.clients).insertOnConflictUpdate(
+        await db
+            .into(db.clients)
+            .insertOnConflictUpdate(
               ClientsCompanion.insert(
                 id: row['id'] as String,
                 workspaceId: row['workspace_id'] as String,
@@ -751,9 +848,11 @@ class SyncEngine {
                 companyName: Value((row['company_name'] as String?) ?? ''),
                 gstin: Value((row['gstin'] as String?) ?? ''),
                 isDeleted: Value((row['is_deleted'] as bool?) ?? false),
-                deletedAt: Value(row['deleted_at'] != null
-                    ? DateTime.parse(row['deleted_at'] as String)
-                    : null),
+                deletedAt: Value(
+                  row['deleted_at'] != null
+                      ? DateTime.parse(row['deleted_at'] as String)
+                      : null,
+                ),
                 createdAt: DateTime.parse(row['created_at'] as String),
                 updatedAt: DateTime.parse(row['updated_at'] as String),
               ),
@@ -765,34 +864,51 @@ class SyncEngine {
         final dateOnly = (rawDate != null && rawDate.length >= 10)
             ? rawDate.substring(0, 10)
             : rawDate;
-        await db.into(db.deals).insertOnConflictUpdate(
+        await db
+            .into(db.deals)
+            .insertOnConflictUpdate(
               DealsCompanion.insert(
                 id: row['id'] as String,
                 workspaceId: row['workspace_id'] as String,
                 clientId: row['client_id'] as String,
                 workTitle: row['work_title'] as String,
-                stage: Value(DealStage.fromValue(row['stage'] as String?).dbValue),
-                quotedAmountPaise: Value((row['quoted_amount_paise'] as num?)?.toInt() ?? 0),
-                confirmedAmountPaise: Value((row['confirmed_amount_paise'] as num?)?.toInt() ?? 0),
+                stage: Value(
+                  DealStage.fromValue(row['stage'] as String?).dbValue,
+                ),
+                quotedAmountPaise: Value(
+                  (row['quoted_amount_paise'] as num?)?.toInt() ?? 0,
+                ),
+                confirmedAmountPaise: Value(
+                  (row['confirmed_amount_paise'] as num?)?.toInt() ?? 0,
+                ),
                 amountLocked: Value((row['amount_locked'] as bool?) ?? false),
-                receivedAmountPaise: Value((row['received_amount_paise'] as num?)?.toInt() ?? 0),
-                externalQuoteRef: Value((row['external_quote_ref'] as String?) ?? ''),
+                receivedAmountPaise: Value(
+                  (row['received_amount_paise'] as num?)?.toInt() ?? 0,
+                ),
+                externalQuoteRef: Value(
+                  (row['external_quote_ref'] as String?) ?? '',
+                ),
                 notes: Value((row['notes'] as String?) ?? ''),
                 lostReason: Value((row['lost_reason'] as String?) ?? ''),
                 nextFollowupDate: Value(dateOnly),
                 reminderTime: Value(row['reminder_time'] as String?),
                 isDeleted: Value((row['is_deleted'] as bool?) ?? false),
-                deletedAt: Value(row['deleted_at'] != null
-                    ? DateTime.parse(row['deleted_at'] as String)
-                    : null),
+                deletedAt: Value(
+                  row['deleted_at'] != null
+                      ? DateTime.parse(row['deleted_at'] as String)
+                      : null,
+                ),
                 createdAt: DateTime.parse(row['created_at'] as String),
                 updatedAt: DateTime.parse(row['updated_at'] as String),
               ),
             );
       }
 
-      for (final row in remote['deal_activities'] ?? const <Map<String, dynamic>>[]) {
-        await db.into(db.dealActivities).insertOnConflictUpdate(
+      for (final row
+          in remote['deal_activities'] ?? const <Map<String, dynamic>>[]) {
+        await db
+            .into(db.dealActivities)
+            .insertOnConflictUpdate(
               DealActivitiesCompanion.insert(
                 id: row['id'] as String,
                 workspaceId: row['workspace_id'] as String,
@@ -804,10 +920,15 @@ class SyncEngine {
             );
       }
 
-      for (final row in remote['deal_payments'] ?? const <Map<String, dynamic>>[]) {
+      for (final row
+          in remote['deal_payments'] ?? const <Map<String, dynamic>>[]) {
         final rawPayDate = row['payment_date'] as String;
-        final payDate = rawPayDate.length >= 10 ? rawPayDate.substring(0, 10) : rawPayDate;
-        await db.into(db.dealPayments).insertOnConflictUpdate(
+        final payDate = rawPayDate.length >= 10
+            ? rawPayDate.substring(0, 10)
+            : rawPayDate;
+        await db
+            .into(db.dealPayments)
+            .insertOnConflictUpdate(
               DealPaymentsCompanion.insert(
                 id: row['id'] as String,
                 workspaceId: row['workspace_id'] as String,

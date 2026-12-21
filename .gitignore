@@ -12,10 +12,11 @@
 .swiftpm/
 migrate_working_dir/
 
-# Secrets & Release Keystores
+# Secrets, Private Repos & Release Keystores
 .env
 .env.*
 !.env.example
+harva-crm/
 android/key.properties
 android/local.properties
 android/.gradle/
@@ -24,6 +25,7 @@ android/.gradle/
 
 # Release binaries archived locally
 /releases/
+releases/
 *.apk
 *.aab
 *.exe

@@ -23,14 +23,19 @@ class TrashScreen extends StatelessWidget {
       builder: (context, _) {
         final p = context.palette;
         final snap = controller.snapshot;
-        final trashedClients = (snap?.clients ?? const [])
-            .where((c) => c.isDeleted)
-            .toList()
-          ..sort((a, b) => (b.deletedAt ?? b.updatedAt).compareTo(a.deletedAt ?? a.updatedAt));
-        final trashedDeals = (snap?.deals ?? const [])
-            .where((d) => d.isDeleted)
-            .toList()
-          ..sort((a, b) => (b.deletedAt ?? b.updatedAt).compareTo(a.deletedAt ?? a.updatedAt));
+        final trashedClients =
+            (snap?.clients ?? const []).where((c) => c.isDeleted).toList()
+              ..sort(
+                (a, b) => (b.deletedAt ?? b.updatedAt).compareTo(
+                  a.deletedAt ?? a.updatedAt,
+                ),
+              );
+        final trashedDeals =
+            (snap?.deals ?? const []).where((d) => d.isDeleted).toList()..sort(
+              (a, b) => (b.deletedAt ?? b.updatedAt).compareTo(
+                a.deletedAt ?? a.updatedAt,
+              ),
+            );
         final clientsById = controller.clientsById;
 
         return Scaffold(
@@ -42,7 +47,8 @@ class TrashScreen extends StatelessWidget {
                     EmptyStateCard(
                       icon: Icons.delete_sweep_outlined,
                       title: 'Trash is empty',
-                      subtitle: 'Deleted clients and deals stay recoverable here for 30 days.',
+                      subtitle:
+                          'Deleted clients and deals stay recoverable here for 30 days.',
                     ),
                   ],
                 )
@@ -66,14 +72,25 @@ class TrashScreen extends StatelessWidget {
                           padding: const EdgeInsets.only(bottom: 8),
                           child: Card(
                             child: ListTile(
-                              title: Text(deal.workTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
+                              title: Text(
+                                deal.workTitle,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                               subtitle: Text(
                                 '${client?.name ?? 'Client'} · ${_daysLeftLabel(deal.deletedAt)}',
-                                style: TextStyle(fontSize: 12.5, color: p.muted),
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: p.muted,
+                                ),
                               ),
                               trailing: TextButton.icon(
                                 onPressed: () => controller.restoreDeal(deal),
-                                icon: const Icon(Icons.restore_rounded, size: 18),
+                                icon: const Icon(
+                                  Icons.restore_rounded,
+                                  size: 18,
+                                ),
                                 label: const Text('Restore'),
                               ),
                             ),
@@ -98,14 +115,26 @@ class TrashScreen extends StatelessWidget {
                           padding: const EdgeInsets.only(bottom: 8),
                           child: Card(
                             child: ListTile(
-                              title: Text(client.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                              title: Text(
+                                client.name,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                               subtitle: Text(
                                 '${client.phone} · ${_daysLeftLabel(client.deletedAt)}',
-                                style: TextStyle(fontSize: 12.5, color: p.muted),
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: p.muted,
+                                ),
                               ),
                               trailing: TextButton.icon(
-                                onPressed: () => controller.restoreClient(client),
-                                icon: const Icon(Icons.restore_rounded, size: 18),
+                                onPressed: () =>
+                                    controller.restoreClient(client),
+                                icon: const Icon(
+                                  Icons.restore_rounded,
+                                  size: 18,
+                                ),
                                 label: const Text('Restore'),
                               ),
                             ),

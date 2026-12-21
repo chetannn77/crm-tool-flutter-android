@@ -86,10 +86,11 @@ class StatementCalculator {
     final modeTotals = <String, int>{'UPI': 0, 'Bank Transfer': 0, 'Cash': 0};
     final rows = <StatementRow>[];
 
-    final sortedDeals = deals
-        .where((d) => !d.isDeleted && !deletedClients.contains(d.clientId))
-        .toList()
-      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    final sortedDeals =
+        deals
+            .where((d) => !d.isDeleted && !deletedClients.contains(d.clientId))
+            .toList()
+          ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
 
     for (final deal in sortedDeals) {
       if (deal.stage == DealStage.lost) continue;
@@ -108,7 +109,10 @@ class StatementCalculator {
       allTimeOverpaid += deal.overpaidPaise;
 
       final installments = paymentsByDeal[deal.id] ?? const [];
-      final installmentSum = installments.fold<int>(0, (s, p) => s + p.amountPaise);
+      final installmentSum = installments.fold<int>(
+        0,
+        (s, p) => s + p.amountPaise,
+      );
       final unledgeredAdvance = math.max(0, dealPaid - installmentSum);
 
       if (!hasPeriod) {
@@ -120,17 +124,19 @@ class StatementCalculator {
           modeTotals[entry.paymentMode] =
               (modeTotals[entry.paymentMode] ?? 0) + entry.amountPaise;
         }
-        rows.add(StatementRow(
-          clientName: client?.name ?? 'Client',
-          workTitle: deal.workTitle,
-          stageLabel: deal.stage.label,
-          modesSummary: modes.isNotEmpty
-              ? modes.join(', ')
-              : (dealPaid > 0 ? 'Direct' : '—'),
-          billedPaise: dealBilled,
-          receivedPaise: dealPaid,
-          balancePaise: dealPending,
-        ));
+        rows.add(
+          StatementRow(
+            clientName: client?.name ?? 'Client',
+            workTitle: deal.workTitle,
+            stageLabel: deal.stage.label,
+            modesSummary: modes.isNotEmpty
+                ? modes.join(', ')
+                : (dealPaid > 0 ? 'Direct' : '—'),
+            billedPaise: dealBilled,
+            receivedPaise: dealPaid,
+            balancePaise: dealPending,
+          ),
+        );
         continue;
       }
 
@@ -159,23 +165,26 @@ class StatementCalculator {
 
       final rowBilled = inPeriod(dealDate) ? dealBilled : 0;
       if (inPeriod(dealDate) || rowPeriodReceived > 0) {
-        rows.add(StatementRow(
-          clientName: client?.name ?? 'Client',
-          workTitle: deal.workTitle,
-          stageLabel: deal.stage.label,
-          modesSummary: rowModes.isNotEmpty
-              ? rowModes.join(', ')
-              : (rowPeriodReceived > 0 ? 'Direct' : '—'),
-          billedPaise: rowBilled,
-          receivedPaise: rowPeriodReceived,
-          balancePaise: dealPending,
-        ));
+        rows.add(
+          StatementRow(
+            clientName: client?.name ?? 'Client',
+            workTitle: deal.workTitle,
+            stageLabel: deal.stage.label,
+            modesSummary: rowModes.isNotEmpty
+                ? rowModes.join(', ')
+                : (rowPeriodReceived > 0 ? 'Direct' : '—'),
+            billedPaise: rowBilled,
+            receivedPaise: rowPeriodReceived,
+            balancePaise: dealPending,
+          ),
+        );
       }
     }
 
     final openingBalance = hasPeriod ? openingBilled - openingReceived : 0;
-    final closingBalance =
-        hasPeriod ? openingBalance + billed - received : allTimePending;
+    final closingBalance = hasPeriod
+        ? openingBalance + billed - received
+        : allTimePending;
 
     return StatementReport(
       openingBalancePaise: openingBalance,

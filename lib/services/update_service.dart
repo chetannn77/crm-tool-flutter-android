@@ -39,8 +39,9 @@ class UpdateService {
   UpdateService({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
-  static const MethodChannel _installerChannel =
-      MethodChannel('com.crmtool.app/installer');
+  static const MethodChannel _installerChannel = MethodChannel(
+    'com.crmtool.app/installer',
+  );
 
   static int compareSemver(String a, String b) {
     List<int>? parse(String s) {
@@ -89,30 +90,31 @@ class UpdateService {
     final rawChangelog = manifest['changelog'];
     final changelog = rawChangelog is List
         ? rawChangelog
-            .whereType<String>()
-            .map((s) => s.trim())
-            .where((s) => s.isNotEmpty)
-            .take(5)
-            .toList()
+              .whereType<String>()
+              .map((s) => s.trim())
+              .where((s) => s.isNotEmpty)
+              .take(5)
+              .toList()
         : (rawChangelog is String && rawChangelog.trim().isNotEmpty)
-            ? rawChangelog
-                .split('\n')
-                .map((s) => s.trim())
-                .where((s) => s.isNotEmpty)
-                .take(5)
-                .toList()
-            : const <String>[];
+        ? rawChangelog
+              .split('\n')
+              .map((s) => s.trim())
+              .where((s) => s.isNotEmpty)
+              .take(5)
+              .toList()
+        : const <String>[];
 
     if (platform == 'windows') {
       final win = (manifest['windows'] is Map)
           ? Map<String, dynamic>.from(manifest['windows'] as Map)
           : const <String, dynamic>{};
-      final latest = (win['latestVersion'] ??
-              manifest['windowsVersion'] ??
-              manifest['latestVersion'] ??
-              currentVersion)
-          .toString()
-          .trim();
+      final latest =
+          (win['latestVersion'] ??
+                  manifest['windowsVersion'] ??
+                  manifest['latestVersion'] ??
+                  currentVersion)
+              .toString()
+              .trim();
       final isNewer = compareSemver(latest, currentVersion) > 0;
       final installerUrl = ContactUtils.secureHttpsUrl(
         (win['installerUrl'] ?? win['url'] ?? manifest['windowsUrl'] ?? '')
@@ -121,16 +123,13 @@ class UpdateService {
       final portableUrl = ContactUtils.secureHttpsUrl(
         (win['portableUrl'] ?? manifest['windowsPortableUrl'] ?? '').toString(),
       );
-      final sha = (win['sha256'] ??
-              manifest['windowsSha256'] ??
-              '')
+      final sha = (win['sha256'] ?? manifest['windowsSha256'] ?? '')
           .toString()
           .trim()
           .toLowerCase();
       final actionUrl = installerUrl ?? portableUrl ?? '';
       final rawLabel = (win['actionLabel'] ?? '').toString().trim();
-      final actionLabel =
-          rawLabel.isEmpty ? 'Update App (Windows)' : rawLabel;
+      final actionLabel = rawLabel.isEmpty ? 'Update App (Windows)' : rawLabel;
 
       return UpdateCheckResult(
         updateAvailable: isNewer,
@@ -150,7 +149,9 @@ class UpdateService {
         : const <String, dynamic>{};
 
     final latest =
-        (android['latestVersion'] ?? manifest['latestVersion'] ?? currentVersion)
+        (android['latestVersion'] ??
+                manifest['latestVersion'] ??
+                currentVersion)
             .toString()
             .trim();
     final isNewer = compareSemver(latest, currentVersion) > 0;
@@ -161,14 +162,14 @@ class UpdateService {
     final apkUrl = ContactUtils.secureHttpsUrl(
       (android['apkUrl'] ?? manifest['apkUrl'] ?? '').toString(),
     );
-    final apkSha =
-        (android['apkSha256'] ?? manifest['apkSha256'] ?? '')
-            .toString()
-            .trim()
-            .toLowerCase();
+    final apkSha = (android['apkSha256'] ?? manifest['apkSha256'] ?? '')
+        .toString()
+        .trim()
+        .toLowerCase();
     final actionUrl = apkUrl ?? playUrl ?? '';
-    final defaultLabel =
-        apkUrl != null ? 'Download Update (APK)' : 'Open Play Store';
+    final defaultLabel = apkUrl != null
+        ? 'Download Update (APK)'
+        : 'Open Play Store';
     final rawLabel = (android['actionLabel'] ?? '').toString().trim();
     final actionLabel = rawLabel.isEmpty ? defaultLabel : rawLabel;
 
@@ -185,8 +186,9 @@ class UpdateService {
   }
 
   Future<UpdateCheckResult> checkForUpdates({String? targetPlatform}) async {
-    final safeManifest =
-        ContactUtils.secureHttpsUrl(AppConfig.updateManifestUrl);
+    final safeManifest = ContactUtils.secureHttpsUrl(
+      AppConfig.updateManifestUrl,
+    );
     if (safeManifest == null) {
       throw const FormatException('Update endpoint is not configured.');
     }
@@ -216,20 +218,25 @@ class UpdateService {
       throw const FormatException('Update download link must use HTTPS.');
     }
 
-    final dir = targetDirectory ??
+    final dir =
+        targetDirectory ??
         Directory(p.join((await getTemporaryDirectory()).path, 'updates'));
     if (!await dir.exists()) {
       await dir.create(recursive: true);
     }
 
-    final safeName = p.basename(fileName).replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+    final safeName = p
+        .basename(fileName)
+        .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
     final file = File(p.join(dir.path, safeName));
     if (await file.exists()) {
       await file.delete();
     }
 
     final request = http.Request('GET', Uri.parse(safeUrl));
-    final streamed = await _client.send(request).timeout(const Duration(seconds: 30));
+    final streamed = await _client
+        .send(request)
+        .timeout(const Duration(seconds: 30));
     if (streamed.statusCode != 200) {
       throw FormatException(
         'Update server returned HTTP ${streamed.statusCode}. Try again later.',
@@ -243,7 +250,11 @@ class UpdateService {
       await for (final chunk in streamed.stream) {
         sink.add(chunk);
         received += chunk.length;
-        onProgress?.call(total > 0 ? (received / total).clamp(0.0, 1.0) : null, received, total);
+        onProgress?.call(
+          total > 0 ? (received / total).clamp(0.0, 1.0) : null,
+          received,
+          total,
+        );
       }
       await sink.flush();
     } catch (_) {
@@ -291,11 +302,10 @@ class UpdateService {
     if (!await file.exists()) {
       throw const FormatException('Downloaded installer file was not found.');
     }
-    await Process.start(
-      file.path,
-      const ['/CLOSEAPPLICATIONS', '/RESTARTAPPLICATIONS'],
-      mode: ProcessStartMode.detached,
-    );
+    await Process.start(file.path, const [
+      '/CLOSEAPPLICATIONS',
+      '/RESTARTAPPLICATIONS',
+    ], mode: ProcessStartMode.detached);
     if (exitApp) {
       await Future<void>.delayed(const Duration(milliseconds: 250));
       exit(0);

@@ -148,7 +148,9 @@ class AppTheme {
   }
 
   static ThemeData build(Brightness brightness) {
-    final palette = brightness == Brightness.dark ? AppPalette.dark : AppPalette.light;
+    final palette = brightness == Brightness.dark
+        ? AppPalette.dark
+        : AppPalette.light;
     final baseTheme = ThemeData(
       useMaterial3: true,
       brightness: brightness,
@@ -169,10 +171,9 @@ class AppTheme {
     );
 
     final textTheme = allowFontFetching
-        ? GoogleFonts.plusJakartaSansTextTheme(baseTheme.textTheme).apply(
-            bodyColor: palette.text,
-            displayColor: palette.text,
-          )
+        ? GoogleFonts.plusJakartaSansTextTheme(
+            baseTheme.textTheme,
+          ).apply(bodyColor: palette.text, displayColor: palette.text)
         : baseTheme.textTheme.apply(
             bodyColor: palette.text,
             displayColor: palette.text,
@@ -199,7 +200,10 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: palette.surface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(color: palette.border),

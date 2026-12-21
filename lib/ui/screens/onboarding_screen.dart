@@ -39,7 +39,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
-  Future<void> _pickTime(String current, ValueChanged<String> onSelected) async {
+  Future<void> _pickTime(
+    String current,
+    ValueChanged<String> onSelected,
+  ) async {
     final parts = current.split(':');
     final initial = TimeOfDay(
       hour: int.tryParse(parts[0]) ?? 9,
@@ -102,7 +105,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       if (_step == 0) ...[
                         const Text(
                           'Step 1 · Company Setup',
-                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -116,7 +122,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           textCapitalization: TextCapitalization.words,
                           decoration: const InputDecoration(
                             labelText: 'Business / Company Name',
-                            hintText: 'e.g. Acme Builders (or leave for CRM TOOL)',
+                            hintText:
+                                'e.g. Acme Builders (or leave for CRM TOOL)',
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -131,13 +138,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         const SizedBox(height: 20),
                         FilledButton(
                           onPressed: () => setState(() => _step = 1),
-                          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(48),
+                          ),
                           child: const Text('Next: Reminder Times'),
                         ),
                       ] else ...[
                         const Text(
                           'Step 2 · 3x Daily Reminders',
-                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -149,30 +161,67 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           label: 'Morning',
                           time: _schedule.morningTime,
                           enabled: _schedule.morningEnabled,
-                          onToggle: (v) => setState(() => _schedule = _schedule.copyWith(morningEnabled: v)),
-                          onPick: () => _pickTime(_schedule.morningTime, (t) => setState(() => _schedule = _schedule.copyWith(morningTime: t))),
+                          onToggle: (v) => setState(
+                            () => _schedule = _schedule.copyWith(
+                              morningEnabled: v,
+                            ),
+                          ),
+                          onPick: () => _pickTime(
+                            _schedule.morningTime,
+                            (t) => setState(
+                              () => _schedule = _schedule.copyWith(
+                                morningTime: t,
+                              ),
+                            ),
+                          ),
                         ),
                         _SlotTile(
                           label: 'Afternoon',
                           time: _schedule.afternoonTime,
                           enabled: _schedule.afternoonEnabled,
-                          onToggle: (v) => setState(() => _schedule = _schedule.copyWith(afternoonEnabled: v)),
-                          onPick: () => _pickTime(_schedule.afternoonTime, (t) => setState(() => _schedule = _schedule.copyWith(afternoonTime: t))),
+                          onToggle: (v) => setState(
+                            () => _schedule = _schedule.copyWith(
+                              afternoonEnabled: v,
+                            ),
+                          ),
+                          onPick: () => _pickTime(
+                            _schedule.afternoonTime,
+                            (t) => setState(
+                              () => _schedule = _schedule.copyWith(
+                                afternoonTime: t,
+                              ),
+                            ),
+                          ),
                         ),
                         _SlotTile(
                           label: 'Evening',
                           time: _schedule.eveningTime,
                           enabled: _schedule.eveningEnabled,
-                          onToggle: (v) => setState(() => _schedule = _schedule.copyWith(eveningEnabled: v)),
-                          onPick: () => _pickTime(_schedule.eveningTime, (t) => setState(() => _schedule = _schedule.copyWith(eveningTime: t))),
+                          onToggle: (v) => setState(
+                            () => _schedule = _schedule.copyWith(
+                              eveningEnabled: v,
+                            ),
+                          ),
+                          onPick: () => _pickTime(
+                            _schedule.eveningTime,
+                            (t) => setState(
+                              () => _schedule = _schedule.copyWith(
+                                eveningTime: t,
+                              ),
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 18),
                         Row(
                           children: [
                             Expanded(
                               child: OutlinedButton(
-                                onPressed: _busy ? null : () => setState(() => _step = 0),
-                                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                                onPressed: _busy
+                                    ? null
+                                    : () => setState(() => _step = 0),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(48),
+                                ),
                                 child: const Text('Back'),
                               ),
                             ),
@@ -180,12 +229,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             Expanded(
                               child: FilledButton(
                                 onPressed: _busy ? null : _finish,
-                                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(48),
+                                ),
                                 child: _busy
                                     ? const SizedBox(
                                         width: 18,
                                         height: 18,
-                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
                                       )
                                     : const Text('Get Started'),
                               ),

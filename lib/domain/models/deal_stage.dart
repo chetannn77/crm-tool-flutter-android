@@ -21,16 +21,8 @@ enum DealStage {
     label: 'Confirmed / Working',
     shortLabel: 'Working',
   ),
-  completed(
-    dbValue: 'Completed',
-    label: 'Completed',
-    shortLabel: 'Completed',
-  ),
-  lost(
-    dbValue: 'Lost',
-    label: 'Lost',
-    shortLabel: 'Lost',
-  );
+  completed(dbValue: 'Completed', label: 'Completed', shortLabel: 'Completed'),
+  lost(dbValue: 'Lost', label: 'Lost', shortLabel: 'Lost');
 
   const DealStage({
     required this.dbValue,

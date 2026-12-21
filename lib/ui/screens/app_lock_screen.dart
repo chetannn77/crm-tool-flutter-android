@@ -25,10 +25,15 @@ class _AppLockScreenState extends State<AppLockScreen> {
   }
 
   Future<void> _checkBiometrics() async {
-    final cfg = await widget.controller.appLock.getConfig(widget.controller.userId);
+    final cfg = await widget.controller.appLock.getConfig(
+      widget.controller.userId,
+    );
     final bioSupported = await widget.controller.appLock.canUseBiometrics();
     if (mounted) {
-      setState(() => _biometricAvailable = (cfg?.biometricEnabled ?? false) && bioSupported);
+      setState(
+        () => _biometricAvailable =
+            (cfg?.biometricEnabled ?? false) && bioSupported,
+      );
     }
   }
 
@@ -71,9 +76,17 @@ class _AppLockScreenState extends State<AppLockScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      BrandHeader(companyName: widget.controller.profile.displayName),
+                      BrandHeader(
+                        companyName: widget.controller.profile.displayName,
+                      ),
                       const SizedBox(height: 18),
-                      const Text('Workspace Locked', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                      const Text(
+                        'Workspace Locked',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                       const SizedBox(height: 4),
                       Text(
                         'Enter your App Lock PIN for ${widget.controller.userEmail}.',
@@ -94,27 +107,37 @@ class _AppLockScreenState extends State<AppLockScreen> {
                       ),
                       if (_error.isNotEmpty) ...[
                         const SizedBox(height: 10),
-                        Text(_error, style: TextStyle(color: p.danger, fontSize: 13)),
+                        Text(
+                          _error,
+                          style: TextStyle(color: p.danger, fontSize: 13),
+                        ),
                       ],
                       const SizedBox(height: 14),
                       FilledButton.icon(
                         onPressed: _busy ? null : _unlock,
                         icon: const Icon(Icons.lock_open_rounded),
                         label: const Text('Unlock Workspace'),
-                        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                        ),
                       ),
                       if (_biometricAvailable) ...[
                         const SizedBox(height: 10),
                         OutlinedButton.icon(
-                          onPressed: _busy ? null : () => widget.controller.unlockWithBiometric(),
+                          onPressed: _busy
+                              ? null
+                              : () => widget.controller.unlockWithBiometric(),
                           icon: const Icon(Icons.fingerprint_rounded),
                           label: const Text('Unlock with Biometrics'),
-                          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(48),
+                          ),
                         ),
                       ],
                       const SizedBox(height: 10),
                       TextButton(
-                        onPressed: () => widget.controller.forgotPinResetAndSignOut(),
+                        onPressed: () =>
+                            widget.controller.forgotPinResetAndSignOut(),
                         child: const Text('Forgot PIN? Sign out & reset'),
                       ),
                     ],

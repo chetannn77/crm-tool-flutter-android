@@ -75,16 +75,21 @@ class _PipelineTabState extends State<PipelineTab> {
           ? d.stage.isActive
           : _stageFilter == 'all' || d.stage.dbValue == _stageFilter;
       return matchesStage && _matches(d, clientsById[d.clientId]);
-    }).toList()
-      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    }).toList()..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
-    final filteredClients = c.activeClients.where((client) {
-      final q = _searchCtrl.text.trim().toLowerCase();
-      if (q.isEmpty) return true;
-      return [client.name, client.phone, client.locality, client.companyName]
-          .any((s) => s.toLowerCase().contains(q));
-    }).toList()
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final filteredClients =
+        c.activeClients.where((client) {
+          final q = _searchCtrl.text.trim().toLowerCase();
+          if (q.isEmpty) return true;
+          return [
+            client.name,
+            client.phone,
+            client.locality,
+            client.companyName,
+          ].any((s) => s.toLowerCase().contains(q));
+        }).toList()..sort(
+          (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+        );
 
     return Column(
       children: [
@@ -97,12 +102,22 @@ class _PipelineTabState extends State<PipelineTab> {
                   Expanded(
                     child: SegmentedButton<_PipelineView>(
                       segments: const [
-                        ButtonSegment(value: _PipelineView.list, label: Text('List')),
-                        ButtonSegment(value: _PipelineView.board, label: Text('6-Stage')),
-                        ButtonSegment(value: _PipelineView.clients, label: Text('Clients')),
+                        ButtonSegment(
+                          value: _PipelineView.list,
+                          label: Text('List'),
+                        ),
+                        ButtonSegment(
+                          value: _PipelineView.board,
+                          label: Text('6-Stage'),
+                        ),
+                        ButtonSegment(
+                          value: _PipelineView.clients,
+                          label: Text('Clients'),
+                        ),
                       ],
                       selected: {_view},
-                      onSelectionChanged: (s) => setState(() => _view = s.first),
+                      onSelectionChanged: (s) =>
+                          setState(() => _view = s.first),
                     ),
                   ),
                 ],
@@ -136,7 +151,8 @@ class _PipelineTabState extends State<PipelineTab> {
                     scrollDirection: Axis.horizontal,
                     children: [
                       _StageFilterChip(
-                        label: 'Active (${allDeals.where((d) => d.stage.isActive).length})',
+                        label:
+                            'Active (${allDeals.where((d) => d.stage.isActive).length})',
                         selected: _stageFilter == 'active',
                         onTap: () => setState(() => _stageFilter = 'active'),
                       ),
@@ -149,9 +165,11 @@ class _PipelineTabState extends State<PipelineTab> {
                       for (final stage in DealStage.values) ...[
                         const SizedBox(width: 6),
                         _StageFilterChip(
-                          label: '${stage.label} (${allDeals.where((d) => d.stage == stage).length})',
+                          label:
+                              '${stage.label} (${allDeals.where((d) => d.stage == stage).length})',
                           selected: _stageFilter == stage.dbValue,
-                          onTap: () => setState(() => _stageFilter = stage.dbValue),
+                          onTap: () =>
+                              setState(() => _stageFilter = stage.dbValue),
                         ),
                       ],
                     ],
@@ -165,8 +183,8 @@ class _PipelineTabState extends State<PipelineTab> {
           child: _view == _PipelineView.clients
               ? _buildClientsList(context, filteredClients, allDeals)
               : _view == _PipelineView.board
-                  ? _buildKanbanBoard(context, filteredDeals, clientsById)
-                  : _buildDealsList(context, filteredDeals, clientsById, compact),
+              ? _buildKanbanBoard(context, filteredDeals, clientsById)
+              : _buildDealsList(context, filteredDeals, clientsById, compact),
         ),
       ],
     );
@@ -232,7 +250,10 @@ class _PipelineTabState extends State<PipelineTab> {
                 const SizedBox(height: 8),
                 Text(
                   deal.workTitle,
-                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -256,14 +277,20 @@ class _PipelineTabState extends State<PipelineTab> {
                         ),
                         Text(
                           MoneyFormat.formatInr(deal.effectiveAmountPaise),
-                          style: AppTheme.monoStyle(size: 14, weight: FontWeight.w800),
+                          style: AppTheme.monoStyle(
+                            size: 14,
+                            weight: FontWeight.w800,
+                          ),
                         ),
                       ],
                     ),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text('Balance Due', style: TextStyle(fontSize: 11, color: p.muted)),
+                        Text(
+                          'Balance Due',
+                          style: TextStyle(fontSize: 11, color: p.muted),
+                        ),
                         Text(
                           MoneyFormat.formatInr(deal.pendingPaise),
                           style: AppTheme.monoStyle(
@@ -283,7 +310,8 @@ class _PipelineTabState extends State<PipelineTab> {
                   companyName: c.profile.displayName,
                   onPay: () => showCrmSheet(
                     context: context,
-                    builder: (_) => RecordPaymentSheet(controller: c, deal: deal),
+                    builder: (_) =>
+                        RecordPaymentSheet(controller: c, deal: deal),
                   ),
                   onDone: deal.stage.isClosed
                       ? null
@@ -306,9 +334,10 @@ class _PipelineTabState extends State<PipelineTab> {
                   onReschedule: deal.stage == DealStage.lost
                       ? null
                       : () => showCrmSheet(
-                            context: context,
-                            builder: (_) => FollowupScheduleSheet(controller: c, deal: deal),
-                          ),
+                          context: context,
+                          builder: (_) =>
+                              FollowupScheduleSheet(controller: c, deal: deal),
+                        ),
                 ),
               ],
             ),
@@ -362,102 +391,126 @@ class _PipelineTabState extends State<PipelineTab> {
     final visibleStages = _stageFilter == 'active'
         ? DealStage.values.where((s) => s.isActive).toList()
         : _stageFilter == 'all'
-            ? DealStage.values
-            : DealStage.values.where((s) => s.dbValue == _stageFilter).toList();
+        ? DealStage.values
+        : DealStage.values.where((s) => s.dbValue == _stageFilter).toList();
 
     return Scrollbar(
       controller: _kanbanScrollCtrl,
       thumbVisibility: MediaQuery.sizeOf(context).width >= 900,
       child: ListView.separated(
-      controller: _kanbanScrollCtrl,
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(14, 4, 14, 96),
-      itemCount: visibleStages.length,
-      separatorBuilder: (_, _) => const SizedBox(width: 12),
-      itemBuilder: (context, idx) {
-        final stage = visibleStages[idx];
-        final rows = deals.where((d) => d.stage == stage).toList();
-        final totalPaise = rows.fold<int>(0, (s, d) => s + d.effectiveAmountPaise);
+        controller: _kanbanScrollCtrl,
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(14, 4, 14, 96),
+        itemCount: visibleStages.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        itemBuilder: (context, idx) {
+          final stage = visibleStages[idx];
+          final rows = deals.where((d) => d.stage == stage).toList();
+          final totalPaise = rows.fold<int>(
+            0,
+            (s, d) => s + d.effectiveAmountPaise,
+          );
 
-        return SizedBox(
-          width: 278,
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: p.surfaceSoft,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: p.border),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: StagePill(stage: stage)),
-                    Text(
-                      '${rows.length}',
-                      style: AppTheme.monoStyle(size: 13, weight: FontWeight.w800),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  MoneyFormat.formatInr(totalPaise),
-                  style: AppTheme.monoStyle(size: 12.5, color: p.muted),
-                ),
-                const SizedBox(height: 10),
-                Expanded(
-                  child: rows.isEmpty
-                      ? Center(
-                          child: Text(
-                            'No deals here',
-                            style: TextStyle(color: p.muted, fontSize: 13),
-                          ),
-                        )
-                      : ListView.separated(
-                          itemCount: rows.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 8),
-                          itemBuilder: (context, i) {
-                            final d = rows[i];
-                            final client = clientsById[d.clientId];
-                            return Card(
-                              child: InkWell(
-                                onTap: () => showModalBottomSheet(
-                                  context: context,
-                                  isScrollControlled: true,
-                                  builder: (_) => DealDetailSheet(controller: c, dealId: d.id),
-                                ),
-                                borderRadius: BorderRadius.circular(14),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(12),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(d.workTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        client?.name ?? 'Client',
-                                        style: TextStyle(color: p.muted, fontSize: 12.5),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        MoneyFormat.formatInr(d.effectiveAmountPaise),
-                                        style: AppTheme.monoStyle(size: 13, weight: FontWeight.w700),
-                                      ),
-                                    ],
+          return SizedBox(
+            width: 278,
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: p.surfaceSoft,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: p.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: StagePill(stage: stage)),
+                      Text(
+                        '${rows.length}',
+                        style: AppTheme.monoStyle(
+                          size: 13,
+                          weight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    MoneyFormat.formatInr(totalPaise),
+                    style: AppTheme.monoStyle(size: 12.5, color: p.muted),
+                  ),
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: rows.isEmpty
+                        ? Center(
+                            child: Text(
+                              'No deals here',
+                              style: TextStyle(color: p.muted, fontSize: 13),
+                            ),
+                          )
+                        : ListView.separated(
+                            itemCount: rows.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 8),
+                            itemBuilder: (context, i) {
+                              final d = rows[i];
+                              final client = clientsById[d.clientId];
+                              return Card(
+                                child: InkWell(
+                                  onTap: () => showModalBottomSheet(
+                                    context: context,
+                                    isScrollControlled: true,
+                                    builder: (_) => DealDetailSheet(
+                                      controller: c,
+                                      dealId: d.id,
+                                    ),
+                                  ),
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(12),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          d.workTitle,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          client?.name ?? 'Client',
+                                          style: TextStyle(
+                                            color: p.muted,
+                                            fontSize: 12.5,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          MoneyFormat.formatInr(
+                                            d.effectiveAmountPaise,
+                                          ),
+                                          style: AppTheme.monoStyle(
+                                            size: 13,
+                                            weight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-              ],
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        );
-      },
-    ),
+          );
+        },
+      ),
     );
   }
 
@@ -507,7 +560,8 @@ class _PipelineTabState extends State<PipelineTab> {
                         onTap: () => showModalBottomSheet(
                           context: context,
                           isScrollControlled: true,
-                          builder: (_) => ClientEditSheet(controller: c, client: client),
+                          builder: (_) =>
+                              ClientEditSheet(controller: c, client: client),
                         ),
                         borderRadius: BorderRadius.circular(14),
                         child: Padding(
@@ -520,18 +574,28 @@ class _PipelineTabState extends State<PipelineTab> {
                                   children: [
                                     Text(
                                       client.name,
-                                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
                                       '${client.phone}'
                                       '${client.locality.isNotEmpty ? ' · ${client.locality}' : ''}',
-                                      style: TextStyle(color: p.muted, fontSize: 13),
+                                      style: TextStyle(
+                                        color: p.muted,
+                                        fontSize: 13,
+                                      ),
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
                                       '${dealCounts[client.id] ?? 0} linked deal(s)',
-                                      style: TextStyle(color: p.accent, fontSize: 12, fontWeight: FontWeight.w600),
+                                      style: TextStyle(
+                                        color: p.accent,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ],
                                 ),

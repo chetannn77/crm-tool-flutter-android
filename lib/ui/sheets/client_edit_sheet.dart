@@ -6,11 +6,7 @@ import '../../domain/utils/contact_utils.dart';
 import '../../state/crm_controller.dart';
 
 class ClientEditSheet extends StatefulWidget {
-  const ClientEditSheet({
-    super.key,
-    required this.controller,
-    this.client,
-  });
+  const ClientEditSheet({super.key, required this.controller, this.client});
 
   final CrmController controller;
   final ClientModel? client;
@@ -59,7 +55,9 @@ class _ClientEditSheetState extends State<ClientEditSheet> {
     try {
       final normPhone = ContactUtils.normalizePhone(_phoneCtrl.text);
       if (normPhone.isEmpty) {
-        throw const FormatException('Enter a valid 10-digit or +91 phone number.');
+        throw const FormatException(
+          'Enter a valid 10-digit or +91 phone number.',
+        );
       }
       final existingDup = widget.controller.activeClients.any(
         (c) =>
@@ -67,7 +65,9 @@ class _ClientEditSheetState extends State<ClientEditSheet> {
             ContactUtils.normalizePhone(c.phone) == normPhone,
       );
       if (existingDup) {
-        throw const FormatException('Another client already uses this phone number.');
+        throw const FormatException(
+          'Another client already uses this phone number.',
+        );
       }
 
       final gst = _gstinCtrl.text.trim().toUpperCase();
@@ -76,22 +76,23 @@ class _ClientEditSheetState extends State<ClientEditSheet> {
       }
 
       final now = DateTime.now().toUtc();
-      final model = (widget.client ??
-              ClientModel(
-                id: widget.controller.repo.newId(),
-                workspaceId: widget.controller.workspaceId,
-                name: '',
-                phone: '',
-                createdAt: now,
-                updatedAt: now,
-              ))
-          .copyWith(
-        name: _nameCtrl.text.trim(),
-        phone: normPhone,
-        locality: _localityCtrl.text.trim(),
-        companyName: _companyCtrl.text.trim(),
-        gstin: gst,
-      );
+      final model =
+          (widget.client ??
+                  ClientModel(
+                    id: widget.controller.repo.newId(),
+                    workspaceId: widget.controller.workspaceId,
+                    name: '',
+                    phone: '',
+                    createdAt: now,
+                    updatedAt: now,
+                  ))
+              .copyWith(
+                name: _nameCtrl.text.trim(),
+                phone: normPhone,
+                locality: _localityCtrl.text.trim(),
+                companyName: _companyCtrl.text.trim(),
+                gstin: gst,
+              );
 
       await widget.controller.saveClient(model);
       if (mounted) Navigator.of(context).pop(true);
@@ -119,14 +120,18 @@ class _ClientEditSheetState extends State<ClientEditSheet> {
               children: [
                 Text(
                   widget.client == null ? 'Add Client' : 'Edit Client',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _nameCtrl,
                   decoration: const InputDecoration(labelText: 'Client Name'),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Enter client name' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Enter client name'
+                      : null,
                 ),
                 const SizedBox(height: 10),
                 TextFormField(
@@ -140,18 +145,24 @@ class _ClientEditSheetState extends State<ClientEditSheet> {
                 const SizedBox(height: 10),
                 TextFormField(
                   controller: _localityCtrl,
-                  decoration: const InputDecoration(labelText: 'Locality / Address (Optional)'),
+                  decoration: const InputDecoration(
+                    labelText: 'Locality / Address (Optional)',
+                  ),
                 ),
                 const SizedBox(height: 10),
                 TextFormField(
                   controller: _companyCtrl,
-                  decoration: const InputDecoration(labelText: 'Company Name (Optional)'),
+                  decoration: const InputDecoration(
+                    labelText: 'Company Name (Optional)',
+                  ),
                 ),
                 const SizedBox(height: 10),
                 TextFormField(
                   controller: _gstinCtrl,
                   textCapitalization: TextCapitalization.characters,
-                  decoration: const InputDecoration(labelText: 'GSTIN (Optional)'),
+                  decoration: const InputDecoration(
+                    labelText: 'GSTIN (Optional)',
+                  ),
                 ),
                 if (_error.isNotEmpty) ...[
                   const SizedBox(height: 10),
@@ -160,8 +171,12 @@ class _ClientEditSheetState extends State<ClientEditSheet> {
                 const SizedBox(height: 14),
                 FilledButton(
                   onPressed: _busy ? null : _submit,
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                  child: Text(widget.client == null ? 'Add Client' : 'Save Client'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  child: Text(
+                    widget.client == null ? 'Add Client' : 'Save Client',
+                  ),
                 ),
                 if (widget.client != null) ...[
                   const SizedBox(height: 8),
@@ -170,7 +185,10 @@ class _ClientEditSheetState extends State<ClientEditSheet> {
                       await widget.controller.trashClient(widget.client!);
                       if (context.mounted) Navigator.of(context).pop();
                     },
-                    child: Text('Move Client to Trash', style: TextStyle(color: p.danger)),
+                    child: Text(
+                      'Move Client to Trash',
+                      style: TextStyle(color: p.danger),
+                    ),
                   ),
                 ],
               ],

@@ -55,7 +55,9 @@ class _QuickAddInquirySheetState extends State<QuickAddInquirySheet> {
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     if (_duplicateClient != null) {
-      setState(() => _error = 'Tap "Use existing client" for this phone number.');
+      setState(
+        () => _error = 'Tap "Use existing client" for this phone number.',
+      );
       return;
     }
     setState(() {
@@ -95,9 +97,7 @@ class _QuickAddInquirySheetState extends State<QuickAddInquirySheet> {
     final dup = _duplicateClient;
 
     return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(context).bottom,
-      ),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
@@ -135,7 +135,9 @@ class _QuickAddInquirySheetState extends State<QuickAddInquirySheet> {
                     decoration: BoxDecoration(
                       color: p.accentSoft,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: p.accent.withValues(alpha: 0.35)),
+                      border: Border.all(
+                        color: p.accent.withValues(alpha: 0.35),
+                      ),
                     ),
                     child: Row(
                       children: [
@@ -145,17 +147,23 @@ class _QuickAddInquirySheetState extends State<QuickAddInquirySheet> {
                             children: [
                               Text(
                                 _selectedExisting!.name,
-                                style: const TextStyle(fontWeight: FontWeight.w700),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                               Text(
                                 _selectedExisting!.phone,
-                                style: TextStyle(color: p.muted, fontSize: 12.5),
+                                style: TextStyle(
+                                  color: p.muted,
+                                  fontSize: 12.5,
+                                ),
                               ),
                             ],
                           ),
                         ),
                         TextButton(
-                          onPressed: () => setState(() => _selectedExisting = null),
+                          onPressed: () =>
+                              setState(() => _selectedExisting = null),
                           child: const Text('Change'),
                         ),
                       ],
@@ -170,8 +178,9 @@ class _QuickAddInquirySheetState extends State<QuickAddInquirySheet> {
                       labelText: '1. Client Name',
                       hintText: 'e.g. Rajesh Patel',
                     ),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Enter client name' : null,
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Enter client name'
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -182,7 +191,8 @@ class _QuickAddInquirySheetState extends State<QuickAddInquirySheet> {
                       labelText: '2. Mobile Number',
                       hintText: '98765 43210',
                     ),
-                    validator: (v) => ContactUtils.normalizePhone(v ?? '').isEmpty
+                    validator: (v) =>
+                        ContactUtils.normalizePhone(v ?? '').isEmpty
                         ? 'Enter valid 10-digit or +91 number'
                         : null,
                   ),
@@ -193,7 +203,9 @@ class _QuickAddInquirySheetState extends State<QuickAddInquirySheet> {
                       decoration: BoxDecoration(
                         color: p.warnSoft,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: p.warn.withValues(alpha: 0.4)),
+                        border: Border.all(
+                          color: p.warn.withValues(alpha: 0.4),
+                        ),
                       ),
                       child: Row(
                         children: [
@@ -204,7 +216,8 @@ class _QuickAddInquirySheetState extends State<QuickAddInquirySheet> {
                             ),
                           ),
                           FilledButton(
-                            onPressed: () => setState(() => _selectedExisting = dup),
+                            onPressed: () =>
+                                setState(() => _selectedExisting = dup),
                             child: const Text('Use existing'),
                           ),
                         ],
@@ -229,14 +242,20 @@ class _QuickAddInquirySheetState extends State<QuickAddInquirySheet> {
                     labelText: '3. Work Title',
                     hintText: 'e.g. Balcony Railing / Office Fit-out',
                   ),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Enter work title' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Enter work title'
+                      : null,
                 ),
                 const SizedBox(height: 10),
                 TextButton.icon(
-                  onPressed: () => setState(() => _showOptional = !_showOptional),
-                  icon: Icon(_showOptional ? Icons.expand_less : Icons.expand_more),
-                  label: const Text('Optional follow-up time, quote ₹ or notes'),
+                  onPressed: () =>
+                      setState(() => _showOptional = !_showOptional),
+                  icon: Icon(
+                    _showOptional ? Icons.expand_less : Icons.expand_more,
+                  ),
+                  label: const Text(
+                    'Optional follow-up time, quote ₹ or notes',
+                  ),
                 ),
                 if (_showOptional) ...[
                   const SizedBox(height: 8),
@@ -247,12 +266,22 @@ class _QuickAddInquirySheetState extends State<QuickAddInquirySheet> {
                           onPressed: () async {
                             final picked = await showDatePicker(
                               context: context,
-                              initialDate: DateTime.parse('${_followupDate}T12:00:00'),
-                              firstDate: DateTime.now().subtract(const Duration(days: 1)),
-                              lastDate: DateTime.now().add(const Duration(days: 365)),
+                              initialDate: DateTime.parse(
+                                '${_followupDate}T12:00:00',
+                              ),
+                              firstDate: DateTime.now().subtract(
+                                const Duration(days: 1),
+                              ),
+                              lastDate: DateTime.now().add(
+                                const Duration(days: 365),
+                              ),
                             );
                             if (picked != null) {
-                              setState(() => _followupDate = AppDateUtils.dateKey(picked));
+                              setState(
+                                () => _followupDate = AppDateUtils.dateKey(
+                                  picked,
+                                ),
+                              );
                             }
                           },
                           icon: const Icon(Icons.calendar_today, size: 16),
@@ -265,18 +294,26 @@ class _QuickAddInquirySheetState extends State<QuickAddInquirySheet> {
                           onPressed: () async {
                             final picked = await showTimePicker(
                               context: context,
-                              initialTime: const TimeOfDay(hour: 10, minute: 30),
+                              initialTime: const TimeOfDay(
+                                hour: 10,
+                                minute: 30,
+                              ),
                             );
                             if (picked != null) {
                               final hh = picked.hour.toString().padLeft(2, '0');
-                              final mm = picked.minute.toString().padLeft(2, '0');
+                              final mm = picked.minute.toString().padLeft(
+                                2,
+                                '0',
+                              );
                               setState(() => _reminderTime = '$hh:$mm');
                             }
                           },
                           icon: const Icon(Icons.access_time, size: 16),
-                          label: Text(_reminderTime == null
-                              ? '3x Daily'
-                              : AppDateUtils.formatTime12(_reminderTime)),
+                          label: Text(
+                            _reminderTime == null
+                                ? '3x Daily'
+                                : AppDateUtils.formatTime12(_reminderTime),
+                          ),
                         ),
                       ),
                     ],
@@ -284,7 +321,9 @@ class _QuickAddInquirySheetState extends State<QuickAddInquirySheet> {
                   const SizedBox(height: 10),
                   TextFormField(
                     controller: _amountCtrl,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     decoration: const InputDecoration(
                       labelText: 'Estimated / Quoted Amount (₹)',
                       hintText: '0.00',
@@ -306,12 +345,17 @@ class _QuickAddInquirySheetState extends State<QuickAddInquirySheet> {
                 const SizedBox(height: 16),
                 FilledButton(
                   onPressed: _busy ? null : _submit,
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
                   child: _busy
                       ? const SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
                         )
                       : const Text('Save Inquiry'),
                 ),

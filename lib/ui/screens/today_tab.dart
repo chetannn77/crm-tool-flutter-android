@@ -78,14 +78,16 @@ class _TodayTabState extends State<TodayTab> {
   void _openDeal(DealModel deal) {
     showCrmSheet(
       context: context,
-      builder: (_) => DealDetailSheet(controller: widget.controller, dealId: deal.id),
+      builder: (_) =>
+          DealDetailSheet(controller: widget.controller, dealId: deal.id),
     );
   }
 
   void _openFollowup(DealModel deal) async {
     final result = await showCrmSheet<Object?>(
       context: context,
-      builder: (_) => FollowupScheduleSheet(controller: widget.controller, deal: deal),
+      builder: (_) =>
+          FollowupScheduleSheet(controller: widget.controller, deal: deal),
     );
     if (result is UndoAction && mounted) {
       ScaffoldMessenger.of(context)
@@ -93,7 +95,10 @@ class _TodayTabState extends State<TodayTab> {
         ..showSnackBar(
           SnackBar(
             content: const Text('Follow-up marked done & notification cleared'),
-            action: SnackBarAction(label: result.label, onPressed: () => result.onUndo()),
+            action: SnackBarAction(
+              label: result.label,
+              onPressed: () => result.onUndo(),
+            ),
           ),
         );
     }
@@ -109,38 +114,54 @@ class _TodayTabState extends State<TodayTab> {
     final compact = c.preferences.compactMode;
 
     final matches = c.activeDeals
-        .where((d) => d.stage != DealStage.lost && _matchesSearch(d, clients[d.clientId]))
+        .where(
+          (d) =>
+              d.stage != DealStage.lost &&
+              _matchesSearch(d, clients[d.clientId]),
+        )
         .toList();
 
     final urgentFiltered = digest.urgentItems
         .where((item) => _matchesSearch(item.deal, item.client))
         .toList();
 
-    final overdueRows = matches
-        .where((d) => d.nextFollowupDate != null && d.nextFollowupDate!.compareTo(today) < 0)
-        .toList()
-      ..sort((a, b) => a.nextFollowupDate!.compareTo(b.nextFollowupDate!));
+    final overdueRows =
+        matches
+            .where(
+              (d) =>
+                  d.nextFollowupDate != null &&
+                  d.nextFollowupDate!.compareTo(today) < 0,
+            )
+            .toList()
+          ..sort((a, b) => a.nextFollowupDate!.compareTo(b.nextFollowupDate!));
 
-    final dueTodayRows = matches
-        .where((d) => d.nextFollowupDate == today)
-        .toList()
-      ..sort((a, b) => (a.reminderTime ?? '99:99').compareTo(b.reminderTime ?? '99:99'));
+    final dueTodayRows =
+        matches.where((d) => d.nextFollowupDate == today).toList()..sort(
+          (a, b) =>
+              (a.reminderTime ?? '99:99').compareTo(b.reminderTime ?? '99:99'),
+        );
 
     final inquiryRows = matches
-        .where((d) =>
-            d.stage == DealStage.newInquiry &&
-            (_focusFilter == 'inquiries' ||
-                d.nextFollowupDate == null ||
-                d.nextFollowupDate!.compareTo(today) > 0))
+        .where(
+          (d) =>
+              d.stage == DealStage.newInquiry &&
+              (_focusFilter == 'inquiries' ||
+                  d.nextFollowupDate == null ||
+                  d.nextFollowupDate!.compareTo(today) > 0),
+        )
         .toList();
 
-    final collectionRows = matches
-        .where((d) =>
-            d.pendingPaise > 0 &&
-            d.stage != DealStage.newInquiry &&
-            (d.nextFollowupDate == null || d.nextFollowupDate!.compareTo(today) > 0))
-        .toList()
-      ..sort((a, b) => b.pendingPaise.compareTo(a.pendingPaise));
+    final collectionRows =
+        matches
+            .where(
+              (d) =>
+                  d.pendingPaise > 0 &&
+                  d.stage != DealStage.newInquiry &&
+                  (d.nextFollowupDate == null ||
+                      d.nextFollowupDate!.compareTo(today) > 0),
+            )
+            .toList()
+          ..sort((a, b) => b.pendingPaise.compareTo(a.pendingPaise));
 
     final sections = <({String title, List<DealModel> rows, bool overdue})>[
       if (_focusFilter == 'all' || _focusFilter == 'overdue')
@@ -171,7 +192,12 @@ class _TodayTabState extends State<TodayTab> {
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(isWide ? 24 : 14, 14, isWide ? 24 : 14, 96),
+            padding: EdgeInsets.fromLTRB(
+              isWide ? 24 : 14,
+              14,
+              isWide ? 24 : 14,
+              96,
+            ),
             sliver: SliverList.list(
               children: [
                 Row(
@@ -181,7 +207,11 @@ class _TodayTabState extends State<TodayTab> {
                         label: 'Pending Inquiries',
                         value: digest.pendingInquiries,
                         selected: _focusFilter == 'inquiries',
-                        onTap: () => setState(() => _focusFilter = _focusFilter == 'inquiries' ? 'all' : 'inquiries'),
+                        onTap: () => setState(
+                          () => _focusFilter = _focusFilter == 'inquiries'
+                              ? 'all'
+                              : 'inquiries',
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -190,7 +220,11 @@ class _TodayTabState extends State<TodayTab> {
                         label: 'Due Today',
                         value: digest.dueToday,
                         selected: _focusFilter == 'today',
-                        onTap: () => setState(() => _focusFilter = _focusFilter == 'today' ? 'all' : 'today'),
+                        onTap: () => setState(
+                          () => _focusFilter = _focusFilter == 'today'
+                              ? 'all'
+                              : 'today',
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -200,7 +234,11 @@ class _TodayTabState extends State<TodayTab> {
                         value: digest.overdue,
                         alert: digest.overdue > 0,
                         selected: _focusFilter == 'overdue',
-                        onTap: () => setState(() => _focusFilter = _focusFilter == 'overdue' ? 'all' : 'overdue'),
+                        onTap: () => setState(
+                          () => _focusFilter = _focusFilter == 'overdue'
+                              ? 'all'
+                              : 'overdue',
+                        ),
                       ),
                     ),
                   ],
@@ -216,10 +254,29 @@ class _TodayTabState extends State<TodayTab> {
                             items: urgentFiltered,
                             index: _bannerIndex,
                             companyName: c.profile.displayName,
-                            onIndexChanged: (next) => setState(() => _bannerIndex = next),
-                            onOpenDeal: () => _openDeal(urgentFiltered[_bannerIndex.clamp(0, urgentFiltered.length - 1)].deal),
-                            onDone: () => _handleDone(urgentFiltered[_bannerIndex.clamp(0, urgentFiltered.length - 1)].deal),
-                            onReschedule: () => _openFollowup(urgentFiltered[_bannerIndex.clamp(0, urgentFiltered.length - 1)].deal),
+                            onIndexChanged: (next) =>
+                                setState(() => _bannerIndex = next),
+                            onOpenDeal: () => _openDeal(
+                              urgentFiltered[_bannerIndex.clamp(
+                                    0,
+                                    urgentFiltered.length - 1,
+                                  )]
+                                  .deal,
+                            ),
+                            onDone: () => _handleDone(
+                              urgentFiltered[_bannerIndex.clamp(
+                                    0,
+                                    urgentFiltered.length - 1,
+                                  )]
+                                  .deal,
+                            ),
+                            onReschedule: () => _openFollowup(
+                              urgentFiltered[_bannerIndex.clamp(
+                                    0,
+                                    urgentFiltered.length - 1,
+                                  )]
+                                  .deal,
+                            ),
                           ),
                         ),
                 ),
@@ -247,7 +304,13 @@ class _TodayTabState extends State<TodayTab> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Filtered view active', style: TextStyle(color: p.accent, fontWeight: FontWeight.w600)),
+                      Text(
+                        'Filtered view active',
+                        style: TextStyle(
+                          color: p.accent,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                       TextButton(
                         onPressed: () => setState(() => _focusFilter = 'all'),
                         child: const Text('Show all'),
@@ -262,7 +325,8 @@ class _TodayTabState extends State<TodayTab> {
                     title: _searchCtrl.text.isNotEmpty
                         ? 'No matching follow-ups'
                         : 'All caught up for today',
-                    subtitle: 'Add a quick inquiry to start tracking 6-stage follow-ups.',
+                    subtitle:
+                        'Add a quick inquiry to start tracking 6-stage follow-ups.',
                     action: FilledButton.icon(
                       onPressed: () => showModalBottomSheet(
                         context: context,
@@ -284,12 +348,18 @@ class _TodayTabState extends State<TodayTab> {
                               section.title,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3,
+                            ),
                             decoration: BoxDecoration(
                               color: p.surfaceSoft,
                               borderRadius: BorderRadius.circular(99),
@@ -297,7 +367,11 @@ class _TodayTabState extends State<TodayTab> {
                             ),
                             child: Text(
                               '${section.rows.length}',
-                              style: AppTheme.monoStyle(size: 12, weight: FontWeight.w700, color: p.muted),
+                              style: AppTheme.monoStyle(
+                                size: 12,
+                                weight: FontWeight.w700,
+                                color: p.muted,
+                              ),
                             ),
                           ),
                         ],
@@ -313,7 +387,8 @@ class _TodayTabState extends State<TodayTab> {
                         builder: (context, constraints) {
                           const gap = 12.0;
                           final cols = constraints.maxWidth >= 1320 ? 3 : 2;
-                          final cardWidth = (constraints.maxWidth - gap * (cols - 1)) / cols;
+                          final cardWidth =
+                              (constraints.maxWidth - gap * (cols - 1)) / cols;
                           return Wrap(
                             spacing: gap,
                             runSpacing: compact ? 8 : 11,
@@ -325,9 +400,13 @@ class _TodayTabState extends State<TodayTab> {
                                     deal: deal,
                                     client: clients[deal.clientId],
                                     today: today,
-                                    overdue: section.overdue ||
+                                    overdue:
+                                        section.overdue ||
                                         (deal.nextFollowupDate != null &&
-                                            deal.nextFollowupDate!.compareTo(today) < 0),
+                                            deal.nextFollowupDate!.compareTo(
+                                                  today,
+                                                ) <
+                                                0),
                                     compact: compact,
                                     companyName: c.profile.displayName,
                                     onTap: () => _openDeal(deal),
@@ -335,7 +414,10 @@ class _TodayTabState extends State<TodayTab> {
                                     onReschedule: () => _openFollowup(deal),
                                     onPay: () => showCrmSheet(
                                       context: context,
-                                      builder: (_) => RecordPaymentSheet(controller: c, deal: deal),
+                                      builder: (_) => RecordPaymentSheet(
+                                        controller: c,
+                                        deal: deal,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -351,9 +433,11 @@ class _TodayTabState extends State<TodayTab> {
                             deal: deal,
                             client: clients[deal.clientId],
                             today: today,
-                            overdue: section.overdue ||
+                            overdue:
+                                section.overdue ||
                                 (deal.nextFollowupDate != null &&
-                                    deal.nextFollowupDate!.compareTo(today) < 0),
+                                    deal.nextFollowupDate!.compareTo(today) <
+                                        0),
                             compact: compact,
                             companyName: c.profile.displayName,
                             onTap: () => _openDeal(deal),
@@ -361,7 +445,8 @@ class _TodayTabState extends State<TodayTab> {
                             onReschedule: () => _openFollowup(deal),
                             onPay: () => showCrmSheet(
                               context: context,
-                              builder: (_) => RecordPaymentSheet(controller: c, deal: deal),
+                              builder: (_) =>
+                                  RecordPaymentSheet(controller: c, deal: deal),
                             ),
                           ),
                         ),
@@ -413,7 +498,11 @@ class _SummaryStripTile extends StatelessWidget {
                 child: Text(
                   label,
                   maxLines: 1,
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: p.muted),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: p.muted,
+                  ),
                 ),
               ),
               const SizedBox(height: 4),
@@ -506,11 +595,17 @@ class _SmartReminderBanner extends StatelessWidget {
                     children: [
                       Text(
                         '${items.length} Follow-${items.length == 1 ? 'Up' : 'Ups'} Due',
-                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                       Text(
                         current.reasonLabel,
-                        style: TextStyle(fontSize: 12, color: isOverdue ? p.danger : p.muted),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isOverdue ? p.danger : p.muted,
+                        ),
                       ),
                     ],
                   ),
@@ -518,13 +613,19 @@ class _SmartReminderBanner extends StatelessWidget {
                 if (items.length > 1) ...[
                   IconButton(
                     visualDensity: VisualDensity.compact,
-                    onPressed: () => onIndexChanged((safeIdx - 1 + items.length) % items.length),
+                    onPressed: () => onIndexChanged(
+                      (safeIdx - 1 + items.length) % items.length,
+                    ),
                     icon: const Icon(Icons.chevron_left),
                   ),
-                  Text('${safeIdx + 1}/${items.length}', style: AppTheme.monoStyle(size: 12, color: p.muted)),
+                  Text(
+                    '${safeIdx + 1}/${items.length}',
+                    style: AppTheme.monoStyle(size: 12, color: p.muted),
+                  ),
                   IconButton(
                     visualDensity: VisualDensity.compact,
-                    onPressed: () => onIndexChanged((safeIdx + 1) % items.length),
+                    onPressed: () =>
+                        onIndexChanged((safeIdx + 1) % items.length),
                     icon: const Icon(Icons.chevron_right),
                   ),
                 ],
@@ -542,7 +643,10 @@ class _SmartReminderBanner extends StatelessWidget {
                       '${current.deal.workTitle} · ${current.client?.name ?? ''}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
                     ),
                   ),
                 ],
@@ -562,7 +666,11 @@ class _SmartReminderBanner extends StatelessWidget {
                 if (waUri != null)
                   OutlinedButton.icon(
                     onPressed: () => launchExternalSafely(context, waUri),
-                    icon: Icon(Icons.chat_bubble_outline, size: 16, color: p.success),
+                    icon: Icon(
+                      Icons.chat_bubble_outline,
+                      size: 16,
+                      color: p.success,
+                    ),
                     label: Text('WhatsApp', style: TextStyle(color: p.success)),
                   ),
                 FilledButton.icon(
@@ -614,15 +722,17 @@ class _TodayDealCard extends StatelessWidget {
     final p = context.palette;
     final dateText = deal.nextFollowupDate != null
         ? (deal.nextFollowupDate == today
-            ? 'Due today'
-            : AppDateUtils.formatDate(deal.nextFollowupDate))
+              ? 'Due today'
+              : AppDateUtils.formatDate(deal.nextFollowupDate))
         : '3x daily';
     final timeText = AppDateUtils.formatTime12(deal.reminderTime);
 
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: overdue ? p.danger.withValues(alpha: 0.6) : p.border),
+        side: BorderSide(
+          color: overdue ? p.danger.withValues(alpha: 0.6) : p.border,
+        ),
       ),
       child: InkWell(
         onTap: onTap,
@@ -643,13 +753,18 @@ class _TodayDealCard extends StatelessWidget {
                       children: [
                         StagePill(stage: deal.stage),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: overdue ? p.dangerSoft : p.surfaceSoft,
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
-                            timeText.isEmpty ? dateText : '$dateText · $timeText',
+                            timeText.isEmpty
+                                ? dateText
+                                : '$dateText · $timeText',
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
@@ -663,14 +778,21 @@ class _TodayDealCard extends StatelessWidget {
                   if (deal.pendingPaise > 0)
                     Text(
                       MoneyFormat.formatInr(deal.pendingPaise),
-                      style: AppTheme.monoStyle(size: 13.5, weight: FontWeight.w800, color: p.warn),
+                      style: AppTheme.monoStyle(
+                        size: 13.5,
+                        weight: FontWeight.w800,
+                        color: p.warn,
+                      ),
                     ),
                 ],
               ),
               const SizedBox(height: 8),
               Text(
                 deal.workTitle,
-                style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(height: 2),
               Text(

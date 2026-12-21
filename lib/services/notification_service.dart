@@ -48,8 +48,9 @@ class NotificationService {
     }
 
     try {
-      const androidSettings =
-          AndroidInitializationSettings('@mipmap/ic_launcher');
+      const androidSettings = AndroidInitializationSettings(
+        '@mipmap/ic_launcher',
+      );
       const windowsSettings = WindowsInitializationSettings(
         appName: AppConfig.appName,
         appUserModelId: AppConfig.windowsAppUserModelId,
@@ -72,8 +73,10 @@ class NotificationService {
       );
 
       if (_isAndroid) {
-        final androidImpl = _plugin.resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
+        final androidImpl = _plugin
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
         await androidImpl?.createNotificationChannel(
           const AndroidNotificationChannel(
             _channelId,
@@ -97,8 +100,10 @@ class NotificationService {
     await initialize(onTap: _onTap);
     if (!_pluginAvailable) return false;
     try {
-      final androidImpl = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
+      final androidImpl = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
       if (androidImpl == null) return true;
       final granted = await androidImpl.requestNotificationsPermission();
       return granted ?? true;
@@ -111,8 +116,10 @@ class NotificationService {
     if (_noop || kIsWeb) return false;
     if (!_isAndroid) return _pluginAvailable;
     try {
-      final androidImpl = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
+      final androidImpl = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
       return (await androidImpl?.areNotificationsEnabled()) ?? true;
     } catch (_) {
       return false;

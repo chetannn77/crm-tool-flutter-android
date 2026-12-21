@@ -35,8 +35,10 @@ class EncryptedFileKVStore implements SecureKVStore {
     return support;
   }
 
-  Future<File> _keyFile() async => File(p.join((await _dir()).path, '.crm_kv.key'));
-  Future<File> _dataFile() async => File(p.join((await _dir()).path, '.crm_kv.enc'));
+  Future<File> _keyFile() async =>
+      File(p.join((await _dir()).path, '.crm_kv.key'));
+  Future<File> _dataFile() async =>
+      File(p.join((await _dir()).path, '.crm_kv.enc'));
 
   Future<List<int>> _loadOrCreateMasterKey() async {
     final f = await _keyFile();
@@ -97,7 +99,10 @@ class EncryptedFileKVStore implements SecureKVStore {
       final nonce = base64Decode(raw['n'] as String);
       final cipher = base64Decode(raw['c'] as String);
       final mac = base64Decode(raw['m'] as String);
-      final expected = Hmac(sha256, macKey).convert([...nonce, ...cipher]).bytes;
+      final expected = Hmac(
+        sha256,
+        macKey,
+      ).convert([...nonce, ...cipher]).bytes;
       if (!_constEq(mac, expected)) return {};
       final plain = _xorStream(encKey, nonce, cipher);
       final map = jsonDecode(utf8.decode(plain));
@@ -152,11 +157,9 @@ class EncryptedFileKVStore implements SecureKVStore {
 /// Primary store delegates to [FlutterSecureStorage], falling back seamlessly to
 /// [EncryptedFileKVStore] if the OS credential backend throws an error.
 class SafeSecureKVStore implements SecureKVStore {
-  SafeSecureKVStore({
-    SecureKVStore? primary,
-    SecureKVStore? fallback,
-  })  : _primary = primary ?? const _RawFlutterSecureKVStore(),
-        _fallback = fallback ?? EncryptedFileKVStore();
+  SafeSecureKVStore({SecureKVStore? primary, SecureKVStore? fallback})
+    : _primary = primary ?? const _RawFlutterSecureKVStore(),
+      _fallback = fallback ?? EncryptedFileKVStore();
 
   final SecureKVStore _primary;
   final SecureKVStore _fallback;

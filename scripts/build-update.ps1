@@ -1,5 +1,6 @@
 param(
-  [string]$Version = ""
+  [string]$Version = "",
+  [string]$EnvPath = "C:\harva-crm\.env"
 )
 
 $ErrorActionPreference = "Stop"
@@ -7,25 +8,23 @@ $RepoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 Set-Location $RepoRoot
 
 # Read-only lookup for Supabase credentials (never committed to Git).
-$CandidateEnvPaths = @(
-  "C:\harva-crm\.env",
-  (Join-Path $RepoRoot "harva-crm\.env")
-)
-$HarvaEnvPath = $CandidateEnvPaths | Where-Object { Test-Path $_ } | Select-Object -First 1
-if (-not $HarvaEnvPath) {
-  throw "Could not find harva-crm .env in C:\harva-crm\.env or $RepoRoot\harva-crm\.env."
+if (-not (Test-Path $EnvPath)) {
+  throw "Could not find env file at '$EnvPath'. Pass -EnvPath <path> or place live credentials in C:\harva-crm\.env."
 }
-Write-Host "==> Reading Supabase config read-only from: $HarvaEnvPath" -ForegroundColor DarkGray
+Write-Host "==> Reading Supabase config read-only from: $EnvPath" -ForegroundColor DarkGray
 
-$EnvLines = Get-Content $HarvaEnvPath
-$SupabaseUrl = (($EnvLines | Where-Object { $_ -match '^(VITE_)?SUPABASE_URL=' }) -replace '^(VITE_)?SUPABASE_URL=', '' | Select-Object -First 1).Trim()
-$SupabaseKey = (($EnvLines | Where-Object { $_ -match '^(VITE_)?SUPABASE_ANON_KEY=' }) -replace '^(VITE_)?SUPABASE_ANON_KEY=', '' | Select-Object -First 1).Trim()
+$EnvLines = Get-Content $EnvPath
+$SupabaseUrl = (($EnvLines | Where-Object { $_ -match '^(VITE_)?SUPABASE_URL=' }) -replace '^(VITE_)?SUPABASE_URL=', '' | Select-Object -First 1)
+$SupabaseKey = (($EnvLines | Where-Object { $_ -match '^(VITE_)?SUPABASE_ANON_KEY=' }) -replace '^(VITE_)?SUPABASE_ANON_KEY=', '' | Select-Object -First 1)
+if ($null -ne $SupabaseUrl) { $SupabaseUrl = $SupabaseUrl.Trim() }
+if ($null -ne $SupabaseKey) { $SupabaseKey = $SupabaseKey.Trim() }
 
 if ([string]::IsNullOrWhiteSpace($SupabaseUrl) -or [string]::IsNullOrWhiteSpace($SupabaseKey)) {
-  throw "Missing SUPABASE_URL or SUPABASE_ANON_KEY in $HarvaEnvPath."
+  throw "Missing SUPABASE_URL or SUPABASE_ANON_KEY in $EnvPath."
 }
 
-$Manifest = Get-Content (Join-Path $RepoRoot "version.json") -Raw | ConvertFrom-Json
+$ManifestPath = Join-Path $RepoRoot "version.json"
+$Manifest = Get-Content $ManifestPath -Raw | ConvertFrom-Json
 if ([string]::IsNullOrWhiteSpace($Version)) {
   $Version = [string]$Manifest.latestVersion
 }
@@ -33,7 +32,8 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
   throw "Could not determine version. Pass -Version 1.1.0 or set latestVersion in version.json."
 }
 
-$AppConfigContent = Get-Content (Join-Path $RepoRoot "lib\core\config\app_config.dart") -Raw
+$AppConfigPath = Join-Path $RepoRoot "lib\core\config\app_config.dart"
+$AppConfigContent = Get-Content $AppConfigPath -Raw
 if ($AppConfigContent -match "appVersion\s*=\s*'([^']+)'") {
   $CompiledVersion = $Matches[1]
   if ($CompiledVersion -ne $Version) {
@@ -42,21 +42,25 @@ if ($AppConfigContent -match "appVersion\s*=\s*'([^']+)'") {
 }
 
 $FlutterBat = "C:\flutter\bin\flutter.bat"
-if (!(Test-Path $FlutterBat)) {
+if (-not (Test-Path $FlutterBat)) {
   $FlutterCmd = Get-Command flutter.bat -ErrorAction SilentlyContinue
-  if ($FlutterCmd) { $FlutterBat = $FlutterCmd.Source } else { throw "flutter.bat not found at C:\flutter\bin\flutter.bat or in PATH." }
+  if ($FlutterCmd) {
+    $FlutterBat = $FlutterCmd.Source
+  } else {
+    throw "flutter.bat not found at C:\flutter\bin\flutter.bat or in PATH."
+  }
 }
 
 $UpdateManifestUrl = "https://raw.githubusercontent.com/chetannn77/crm-tool-flutter-android/main/version.json"
 $ReleasesDir = Join-Path $RepoRoot "releases"
 New-Item -ItemType Directory -Force -Path $ReleasesDir | Out-Null
 
-Write-Host "==> 1/5 Running flutter analyze..." -ForegroundColor Cyan
+Write-Host "==> 1/5 Running flutter analyze lib test..." -ForegroundColor Cyan
 & $FlutterBat analyze lib test
 if ($LASTEXITCODE -ne 0) { throw "flutter analyze failed." }
 
 Write-Host "==> 2/5 Running flutter test..." -ForegroundColor Cyan
-& $FlutterBat test
+& $FlutterBat test -r expanded
 if ($LASTEXITCODE -ne 0) { throw "flutter test failed." }
 
 Write-Host "==> 3/5 Building Android release APK for v$Version..." -ForegroundColor Cyan
@@ -78,7 +82,7 @@ Write-Host "==> 4/5 Building Windows release bundle for v$Version..." -Foregroun
 if ($LASTEXITCODE -ne 0) { throw "flutter build windows --release failed." }
 
 $WinReleaseDir = Join-Path $RepoRoot "build\windows\x64\runner\Release"
-if (!(Test-Path (Join-Path $WinReleaseDir "CRM TOOL.exe"))) {
+if (-not (Test-Path (Join-Path $WinReleaseDir "CRM TOOL.exe"))) {
   throw "Expected Windows executable not found at $WinReleaseDir\CRM TOOL.exe"
 }
 
@@ -131,10 +135,11 @@ foreach ($item in $Artifacts) {
   Write-Host ("      SHA-256: {0}" -f $hash)
 }
 Write-Host ""
-Write-Host "Release upload checklist:" -ForegroundColor Yellow
-Write-Host "  1. Create GitHub Release 'v$Version-stable' attaching:"
-Write-Host "     - app-release.apk (copied from $ArchivedApk)"
+Write-Host "Zero-404 Release Checklist:" -ForegroundColor Yellow
+Write-Host "  1. Push source changes to main first."
+Write-Host "  2. Create GitHub Release 'v$Version-stable' attaching:"
+Write-Host "     - app-release.apk (renamed copy of $ArchivedApk)"
 if (Test-Path $SetupExe) { Write-Host "     - CRM-TOOL-Setup-v$Version.exe" }
 Write-Host "     - CRM-TOOL-Windows-v$Version-portable.zip"
-Write-Host "  2. Verify all asset URLs return HTTP 200."
-Write-Host "  3. Commit and push updated version.json (with matching SHA-256 hashes) to main."
+Write-Host "  3. Verify all /releases/latest/download/... asset URLs return HTTP 200."
+Write-Host "  4. Only then commit & push updated version.json (with matching SHA-256 hashes) to main."

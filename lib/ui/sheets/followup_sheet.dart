@@ -29,7 +29,9 @@ class _FollowupScheduleSheetState extends State<FollowupScheduleSheet> {
     super.initState();
     final today = AppDateUtils.dateKey(DateTime.now());
     final current = widget.deal.nextFollowupDate;
-    _date = (current != null && current.compareTo(today) >= 0) ? current : today;
+    _date = (current != null && current.compareTo(today) >= 0)
+        ? current
+        : today;
     _time = widget.deal.reminderTime;
   }
 
@@ -101,15 +103,18 @@ class _FollowupScheduleSheetState extends State<FollowupScheduleSheet> {
                 ),
                 ActionChip(
                   label: const Text('Tomorrow'),
-                  onPressed: () => setState(() => _date = AppDateUtils.addDaysKey(today, 1)),
+                  onPressed: () =>
+                      setState(() => _date = AppDateUtils.addDaysKey(today, 1)),
                 ),
                 ActionChip(
                   label: const Text('+2 Days'),
-                  onPressed: () => setState(() => _date = AppDateUtils.addDaysKey(today, 2)),
+                  onPressed: () =>
+                      setState(() => _date = AppDateUtils.addDaysKey(today, 2)),
                 ),
                 ActionChip(
                   label: const Text('Next Monday'),
-                  onPressed: () => setState(() => _date = AppDateUtils.nextMondayKey(today)),
+                  onPressed: () =>
+                      setState(() => _date = AppDateUtils.nextMondayKey(today)),
                 ),
               ],
             ),
@@ -148,9 +153,11 @@ class _FollowupScheduleSheetState extends State<FollowupScheduleSheet> {
                       }
                     },
                     icon: const Icon(Icons.access_time, size: 16),
-                    label: Text(_time == null
-                        ? 'Exact Time (Opt)'
-                        : AppDateUtils.formatTime12(_time)),
+                    label: Text(
+                      _time == null
+                          ? 'Exact Time (Opt)'
+                          : AppDateUtils.formatTime12(_time),
+                    ),
                   ),
                 ),
               ],
@@ -171,7 +178,9 @@ class _FollowupScheduleSheetState extends State<FollowupScheduleSheet> {
                     onPressed: _busy ? null : _markDone,
                     icon: const Icon(Icons.check_circle_outline),
                     label: const Text('Mark Done'),
-                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -180,7 +189,9 @@ class _FollowupScheduleSheetState extends State<FollowupScheduleSheet> {
                     onPressed: _busy ? null : _saveReschedule,
                     icon: const Icon(Icons.schedule),
                     label: const Text('Reschedule'),
-                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
                   ),
                 ),
               ],

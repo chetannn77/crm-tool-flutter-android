@@ -42,16 +42,23 @@ class _HomeShellState extends State<HomeShell> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Your password recovery link is verified. Enter a new password below.'),
+              const Text(
+                'Your password recovery link is verified. Enter a new password below.',
+              ),
               const SizedBox(height: 12),
               TextField(
                 controller: pwCtrl,
                 obscureText: true,
-                decoration: const InputDecoration(labelText: 'New password (min 8 chars)'),
+                decoration: const InputDecoration(
+                  labelText: 'New password (min 8 chars)',
+                ),
               ),
               if (error.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                Text(error, style: TextStyle(color: ctx.palette.danger, fontSize: 12.5)),
+                Text(
+                  error,
+                  style: TextStyle(color: ctx.palette.danger, fontSize: 12.5),
+                ),
               ],
             ],
           ),
@@ -134,12 +141,19 @@ class _HomeShellState extends State<HomeShell> {
               padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
               child: Row(
                 children: [
-                  Icon(Icons.notifications_active_outlined, size: 18, color: p.warn),
+                  Icon(
+                    Icons.notifications_active_outlined,
+                    size: 18,
+                    color: p.warn,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       '${banner.title} — ${banner.body}',
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                   IconButton(
@@ -166,7 +180,10 @@ class _HomeShellState extends State<HomeShell> {
                 Expanded(
                   child: Text(
                     'Update Available (v${update.latestVersion})',
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 if (update.actionUrl.isNotEmpty)
@@ -195,9 +212,9 @@ class _HomeShellState extends State<HomeShell> {
       hasError: c.syncError.isNotEmpty,
       onTap: () {
         if (c.syncError.isNotEmpty) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(c.syncError)),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(c.syncError)));
         }
         c.syncNow();
       },
@@ -231,7 +248,13 @@ class _HomeShellState extends State<HomeShell> {
                         child: Row(
                           children: [
                             Text(
-                              const ['Today', 'Pipeline', 'Payments', 'Reports', 'Settings'][idx],
+                              const [
+                                'Today',
+                                'Pipeline',
+                                'Payments',
+                                'Reports',
+                                'Settings',
+                              ][idx],
                               style: const TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w800,
@@ -296,7 +319,10 @@ class _HomeShellState extends State<HomeShell> {
                 ? FloatingActionButton.extended(
                     onPressed: _openQuickAdd,
                     icon: const Icon(Icons.add_rounded),
-                    label: const Text('Quick Inquiry', style: TextStyle(fontWeight: FontWeight.w700)),
+                    label: const Text(
+                      'Quick Inquiry',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
                   )
                 : null,
             bottomNavigationBar: NavigationBar(
@@ -342,25 +368,31 @@ class _HomeShellState extends State<HomeShell> {
 
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyK, control: true): c.requestSearchFocus,
-        const SingleActivator(LogicalKeyboardKey.keyF, control: true): c.requestSearchFocus,
-        const SingleActivator(LogicalKeyboardKey.keyN, control: true): _openQuickAdd,
-        const SingleActivator(LogicalKeyboardKey.keyR, control: true): () => c.syncNow(),
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true):
+            c.requestSearchFocus,
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true):
+            c.requestSearchFocus,
+        const SingleActivator(LogicalKeyboardKey.keyN, control: true):
+            _openQuickAdd,
+        const SingleActivator(LogicalKeyboardKey.keyR, control: true): () =>
+            c.syncNow(),
         const SingleActivator(LogicalKeyboardKey.f5): () => c.syncNow(),
-        const SingleActivator(LogicalKeyboardKey.digit1, control: true): () => c.setTab(0),
-        const SingleActivator(LogicalKeyboardKey.digit2, control: true): () => c.setTab(1),
-        const SingleActivator(LogicalKeyboardKey.digit3, control: true): () => c.setTab(2),
-        const SingleActivator(LogicalKeyboardKey.digit4, control: true): () => c.setTab(3),
-        const SingleActivator(LogicalKeyboardKey.digit5, control: true): () => c.setTab(4),
+        const SingleActivator(LogicalKeyboardKey.digit1, control: true): () =>
+            c.setTab(0),
+        const SingleActivator(LogicalKeyboardKey.digit2, control: true): () =>
+            c.setTab(1),
+        const SingleActivator(LogicalKeyboardKey.digit3, control: true): () =>
+            c.setTab(2),
+        const SingleActivator(LogicalKeyboardKey.digit4, control: true): () =>
+            c.setTab(3),
+        const SingleActivator(LogicalKeyboardKey.digit5, control: true): () =>
+            c.setTab(4),
         const SingleActivator(LogicalKeyboardKey.escape): () {
           final nav = Navigator.of(context);
           if (nav.canPop()) nav.pop();
         },
       },
-      child: Focus(
-        autofocus: true,
-        child: scaffold,
-      ),
+      child: Focus(autofocus: true, child: scaffold),
     );
   }
 
@@ -390,11 +422,41 @@ class _DesktopSidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final items = <(IconData, IconData, String, String, int)>[
-      (Icons.today_outlined, Icons.today_rounded, 'Today', 'Ctrl+1', overdueCount),
-      (Icons.view_kanban_outlined, Icons.view_kanban_rounded, 'Pipeline', 'Ctrl+2', 0),
-      (Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded, 'Payments', 'Ctrl+3', 0),
-      (Icons.assessment_outlined, Icons.assessment_rounded, 'Reports', 'Ctrl+4', 0),
-      (Icons.settings_outlined, Icons.settings_rounded, 'Settings', 'Ctrl+5', 0),
+      (
+        Icons.today_outlined,
+        Icons.today_rounded,
+        'Today',
+        'Ctrl+1',
+        overdueCount,
+      ),
+      (
+        Icons.view_kanban_outlined,
+        Icons.view_kanban_rounded,
+        'Pipeline',
+        'Ctrl+2',
+        0,
+      ),
+      (
+        Icons.account_balance_wallet_outlined,
+        Icons.account_balance_wallet_rounded,
+        'Payments',
+        'Ctrl+3',
+        0,
+      ),
+      (
+        Icons.assessment_outlined,
+        Icons.assessment_rounded,
+        'Reports',
+        'Ctrl+4',
+        0,
+      ),
+      (
+        Icons.settings_outlined,
+        Icons.settings_rounded,
+        'Settings',
+        'Ctrl+5',
+        0,
+      ),
     ];
 
     return AnimatedContainer(
@@ -410,7 +472,9 @@ class _DesktopSidebar extends StatelessWidget {
             children: [
               Container(
                 height: 58,
-                padding: EdgeInsets.symmetric(horizontal: showExpanded ? 14 : 10),
+                padding: EdgeInsets.symmetric(
+                  horizontal: showExpanded ? 14 : 10,
+                ),
                 decoration: BoxDecoration(
                   border: Border(bottom: BorderSide(color: p.border)),
                 ),
@@ -427,7 +491,9 @@ class _DesktopSidebar extends StatelessWidget {
                     ] else ...[
                       Expanded(
                         child: IconButton(
-                          tooltip: expanded ? 'Collapse sidebar' : 'Expand sidebar',
+                          tooltip: expanded
+                              ? 'Collapse sidebar'
+                              : 'Expand sidebar',
                           onPressed: onToggleExpand,
                           icon: const CrmLogoMark(size: 28),
                         ),
@@ -437,12 +503,21 @@ class _DesktopSidebar extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: EdgeInsets.fromLTRB(showExpanded ? 12 : 10, 14, showExpanded ? 12 : 10, 10),
+                padding: EdgeInsets.fromLTRB(
+                  showExpanded ? 12 : 10,
+                  14,
+                  showExpanded ? 12 : 10,
+                  10,
+                ),
                 child: showExpanded
                     ? FilledButton.icon(
                         onPressed: onQuickAdd,
                         icon: const Icon(Icons.add_rounded, size: 18),
-                        label: const Text('Quick Inquiry', maxLines: 1, overflow: TextOverflow.ellipsis),
+                        label: const Text(
+                          'Quick Inquiry',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         style: FilledButton.styleFrom(
                           minimumSize: const Size.fromHeight(42),
                           shape: RoundedRectangleBorder(
@@ -461,7 +536,9 @@ class _DesktopSidebar extends StatelessWidget {
               const SizedBox(height: 4),
               Expanded(
                 child: ListView(
-                  padding: EdgeInsets.symmetric(horizontal: showExpanded ? 10 : 8),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: showExpanded ? 10 : 8,
+                  ),
                   children: [
                     for (var i = 0; i < items.length; i++) ...[
                       _SidebarTile(
@@ -552,7 +629,9 @@ class _SidebarTile extends StatelessWidget {
                           label,
                           style: TextStyle(
                             fontSize: 13.5,
-                            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                            fontWeight: selected
+                                ? FontWeight.w700
+                                : FontWeight.w600,
                             color: selected ? p.text : p.muted,
                           ),
                         ),
@@ -635,7 +714,11 @@ class _SyncPill extends StatelessWidget {
             const SizedBox(width: 5),
             Text(
               label,
-              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: fg),
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: fg,
+              ),
             ),
           ],
         ),

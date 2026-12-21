@@ -173,7 +173,9 @@ Future<void> launchExternalSafely(BuildContext context, Uri? uri) async {
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Could not open the external app on this device.')),
+      const SnackBar(
+        content: Text('Could not open the external app on this device.'),
+      ),
     );
   }
 }
@@ -230,7 +232,9 @@ class QuickActionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final phoneUri = client != null ? ContactUtils.buildCallUri(client!.phone) : null;
+    final phoneUri = client != null
+        ? ContactUtils.buildCallUri(client!.phone)
+        : null;
     final waUri = client != null
         ? ContactUtils.buildWhatsAppUri(
             phone: client!.phone,
@@ -252,7 +256,9 @@ class QuickActionRow extends StatelessWidget {
           color: p.text,
           bg: p.surfaceSoft,
           border: p.border,
-          onTap: phoneUri == null ? null : () => launchExternalSafely(context, phoneUri),
+          onTap: phoneUri == null
+              ? null
+              : () => launchExternalSafely(context, phoneUri),
         ),
         _ActionChipBtn(
           icon: Icons.chat_bubble_outline_rounded,
@@ -260,7 +266,9 @@ class QuickActionRow extends StatelessWidget {
           color: p.success,
           bg: p.successSoft,
           border: p.success.withValues(alpha: 0.35),
-          onTap: waUri == null ? null : () => launchExternalSafely(context, waUri),
+          onTap: waUri == null
+              ? null
+              : () => launchExternalSafely(context, waUri),
         ),
         if (onPay != null)
           _ActionChipBtn(
@@ -337,7 +345,11 @@ class _ActionChipBtn extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 16, color: onTap == null ? color.withValues(alpha: 0.4) : color),
+              Icon(
+                icon,
+                size: 16,
+                color: onTap == null ? color.withValues(alpha: 0.4) : color,
+              ),
               const SizedBox(width: 6),
               Text(
                 label,
@@ -390,7 +402,10 @@ class EmptyStateCard extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                fontSize: 15.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             if (subtitle != null) ...[
               const SizedBox(height: 4),
@@ -400,10 +415,7 @@ class EmptyStateCard extends StatelessWidget {
                 style: TextStyle(fontSize: 13, color: p.muted),
               ),
             ],
-            if (action != null) ...[
-              const SizedBox(height: 16),
-              action!,
-            ],
+            if (action != null) ...[const SizedBox(height: 16), action!],
           ],
         ),
       ),

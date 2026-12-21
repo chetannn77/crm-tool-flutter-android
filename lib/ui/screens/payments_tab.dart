@@ -36,21 +36,31 @@ class _PaymentsTabState extends State<PaymentsTab> {
           d.stage == DealStage.completed ||
           d.effectiveAmountPaise > 0 ||
           d.receivedAmountPaise > 0;
-    }).toList()
-      ..sort((a, b) => b.pendingPaise.compareTo(a.pendingPaise));
+    }).toList()..sort((a, b) => b.pendingPaise.compareTo(a.pendingPaise));
 
-    final confirmedTotal = trackedDeals.fold<int>(0, (s, d) => s + d.effectiveAmountPaise);
-    final receivedTotal = trackedDeals.fold<int>(0, (s, d) => s + d.receivedAmountPaise);
-    final pendingTotal = trackedDeals.fold<int>(0, (s, d) => s + d.pendingPaise);
+    final confirmedTotal = trackedDeals.fold<int>(
+      0,
+      (s, d) => s + d.effectiveAmountPaise,
+    );
+    final receivedTotal = trackedDeals.fold<int>(
+      0,
+      (s, d) => s + d.receivedAmountPaise,
+    );
+    final pendingTotal = trackedDeals.fold<int>(
+      0,
+      (s, d) => s + d.pendingPaise,
+    );
 
-    final allPayments = (c.snapshot?.payments ?? const <DealPaymentModel>[])
-        .where((pay) => dealsById.containsKey(pay.dealId))
-        .toList()
-      ..sort((a, b) => b.paymentDate.compareTo(a.paymentDate));
+    final allPayments =
+        (c.snapshot?.payments ?? const <DealPaymentModel>[])
+            .where((pay) => dealsById.containsKey(pay.dealId))
+            .toList()
+          ..sort((a, b) => b.paymentDate.compareTo(a.paymentDate));
 
     final modeTotals = <String, int>{'UPI': 0, 'Bank Transfer': 0, 'Cash': 0};
     for (final pay in allPayments) {
-      modeTotals[pay.paymentMode] = (modeTotals[pay.paymentMode] ?? 0) + pay.amountPaise;
+      modeTotals[pay.paymentMode] =
+          (modeTotals[pay.paymentMode] ?? 0) + pay.amountPaise;
     }
 
     final filteredDeals = trackedDeals.where((d) {
@@ -113,7 +123,9 @@ class _PaymentsTabState extends State<PaymentsTab> {
                   scrollDirection: Axis.horizontal,
                   children: [
                     ChoiceChip(
-                      label: Text('Pending (${trackedDeals.where((d) => d.pendingPaise > 0).length})'),
+                      label: Text(
+                        'Pending (${trackedDeals.where((d) => d.pendingPaise > 0).length})',
+                      ),
                       selected: _filter == 'pending',
                       onSelected: (_) => setState(() => _filter = 'pending'),
                     ),
@@ -125,7 +137,9 @@ class _PaymentsTabState extends State<PaymentsTab> {
                     ),
                     const SizedBox(width: 6),
                     ChoiceChip(
-                      label: Text('Settled (${trackedDeals.where((d) => d.pendingPaise == 0).length})'),
+                      label: Text(
+                        'Settled (${trackedDeals.where((d) => d.pendingPaise == 0).length})',
+                      ),
                       selected: _filter == 'settled',
                       onSelected: (_) => setState(() => _filter = 'settled'),
                     ),
@@ -151,7 +165,10 @@ class _PaymentsTabState extends State<PaymentsTab> {
                       child: ListTile(
                         title: Text(
                           '${MoneyFormat.formatInr(pay.amountPaise)} · ${pay.paymentMode}',
-                          style: AppTheme.monoStyle(size: 14, weight: FontWeight.w800),
+                          style: AppTheme.monoStyle(
+                            size: 14,
+                            weight: FontWeight.w800,
+                          ),
                         ),
                         subtitle: Text(
                           '${dealsById[pay.dealId]?.workTitle ?? ''} · '
@@ -163,19 +180,24 @@ class _PaymentsTabState extends State<PaymentsTab> {
                           icon: const Icon(Icons.picture_as_pdf_outlined),
                           onPressed: () async {
                             final deal = dealsById[pay.dealId]!;
-                            final bytes = await PdfStatementService.buildReceiptBytes(
-                              profile: c.profile,
-                              payment: pay,
-                              deal: deal,
-                              client: clients[deal.clientId],
-                            );
+                            final bytes =
+                                await PdfStatementService.buildReceiptBytes(
+                                  profile: c.profile,
+                                  payment: pay,
+                                  deal: deal,
+                                  client: clients[deal.clientId],
+                                );
                             final saved = await PdfStatementService.sharePdf(
                               bytes: bytes,
                               fileName: '${pay.receiptNumber}.pdf',
                               subject: 'Payment Receipt ${pay.receiptNumber}',
                             );
                             if (saved != null && context.mounted) {
-                              showSavedFileSnackBar(context, saved, 'Receipt PDF');
+                              showSavedFileSnackBar(
+                                context,
+                                saved,
+                                'Receipt PDF',
+                              );
                             }
                           },
                         ),
@@ -206,40 +228,79 @@ class _PaymentsTabState extends State<PaymentsTab> {
                               child: InkWell(
                                 onTap: () => showCrmSheet(
                                   context: context,
-                                  builder: (_) => DealDetailSheet(controller: c, dealId: deal.id),
+                                  builder: (_) => DealDetailSheet(
+                                    controller: c,
+                                    dealId: deal.id,
+                                  ),
                                 ),
                                 borderRadius: BorderRadius.circular(14),
                                 child: Padding(
                                   padding: const EdgeInsets.all(15),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
                                         children: [
                                           StagePill(stage: deal.stage),
                                           Text(
-                                            deal.pendingPaise == 0 ? 'Settled' : 'Balance Due',
+                                            deal.pendingPaise == 0
+                                                ? 'Settled'
+                                                : 'Balance Due',
                                             style: TextStyle(
                                               fontSize: 12,
                                               fontWeight: FontWeight.w700,
-                                              color: deal.pendingPaise == 0 ? p.success : p.warn,
+                                              color: deal.pendingPaise == 0
+                                                  ? p.success
+                                                  : p.warn,
                                             ),
                                           ),
                                         ],
                                       ),
                                       const SizedBox(height: 8),
-                                      Text(deal.workTitle, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                                      Text(
+                                        deal.workTitle,
+                                        style: const TextStyle(
+                                          fontSize: 15.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
                                       Text(
                                         '${clients[deal.clientId]?.name ?? 'Client'} · ${clients[deal.clientId]?.phone ?? ''}',
-                                        style: TextStyle(color: p.muted, fontSize: 13),
+                                        style: TextStyle(
+                                          color: p.muted,
+                                          fontSize: 13,
+                                        ),
                                       ),
                                       const SizedBox(height: 10),
                                       Row(
                                         children: [
-                                          Expanded(child: _PayMetric(label: 'Confirmed', value: MoneyFormat.formatInr(deal.effectiveAmountPaise))),
-                                          Expanded(child: _PayMetric(label: 'Received', value: MoneyFormat.formatInr(deal.receivedAmountPaise))),
-                                          Expanded(child: _PayMetric(label: 'Pending', value: MoneyFormat.formatInr(deal.pendingPaise))),
+                                          Expanded(
+                                            child: _PayMetric(
+                                              label: 'Confirmed',
+                                              value: MoneyFormat.formatInr(
+                                                deal.effectiveAmountPaise,
+                                              ),
+                                            ),
+                                          ),
+                                          Expanded(
+                                            child: _PayMetric(
+                                              label: 'Received',
+                                              value: MoneyFormat.formatInr(
+                                                deal.receivedAmountPaise,
+                                              ),
+                                            ),
+                                          ),
+                                          Expanded(
+                                            child: _PayMetric(
+                                              label: 'Pending',
+                                              value: MoneyFormat.formatInr(
+                                                deal.pendingPaise,
+                                              ),
+                                            ),
+                                          ),
                                         ],
                                       ),
                                       const SizedBox(height: 10),
@@ -249,26 +310,49 @@ class _PaymentsTabState extends State<PaymentsTab> {
                                           FilledButton.icon(
                                             onPressed: () => showCrmSheet(
                                               context: context,
-                                              builder: (_) => RecordPaymentSheet(controller: c, deal: deal),
+                                              builder: (_) =>
+                                                  RecordPaymentSheet(
+                                                    controller: c,
+                                                    deal: deal,
+                                                  ),
                                             ),
-                                            icon: const Icon(Icons.add, size: 17),
+                                            icon: const Icon(
+                                              Icons.add,
+                                              size: 17,
+                                            ),
                                             label: const Text('Record Payment'),
                                           ),
-                                          if (deal.pendingPaise > 0 && clients[deal.clientId] != null)
+                                          if (deal.pendingPaise > 0 &&
+                                              clients[deal.clientId] != null)
                                             OutlinedButton.icon(
                                               onPressed: () => launchExternalSafely(
                                                 context,
                                                 ContactUtils.buildWhatsAppUri(
-                                                  phone: clients[deal.clientId]!.phone,
-                                                  message: ContactUtils.stageWhatsAppMessage(
-                                                    client: clients[deal.clientId]!,
-                                                    deal: deal,
-                                                    companyName: c.profile.displayName,
-                                                  ),
+                                                  phone: clients[deal.clientId]!
+                                                      .phone,
+                                                  message:
+                                                      ContactUtils.stageWhatsAppMessage(
+                                                        client:
+                                                            clients[deal
+                                                                .clientId]!,
+                                                        deal: deal,
+                                                        companyName: c
+                                                            .profile
+                                                            .displayName,
+                                                      ),
                                                 ),
                                               ),
-                                              icon: Icon(Icons.chat_bubble_outline, size: 16, color: p.success),
-                                              label: Text('Remind', style: TextStyle(color: p.success)),
+                                              icon: Icon(
+                                                Icons.chat_bubble_outline,
+                                                size: 16,
+                                                color: p.success,
+                                              ),
+                                              label: Text(
+                                                'Remind',
+                                                style: TextStyle(
+                                                  color: p.success,
+                                                ),
+                                              ),
                                             ),
                                         ],
                                       ),
@@ -291,7 +375,8 @@ class _PaymentsTabState extends State<PaymentsTab> {
                         onTap: () => showModalBottomSheet(
                           context: context,
                           isScrollControlled: true,
-                          builder: (_) => DealDetailSheet(controller: c, dealId: deal.id),
+                          builder: (_) =>
+                              DealDetailSheet(controller: c, dealId: deal.id),
                         ),
                         borderRadius: BorderRadius.circular(14),
                         child: Padding(
@@ -300,21 +385,32 @@ class _PaymentsTabState extends State<PaymentsTab> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   StagePill(stage: deal.stage),
                                   Text(
-                                    deal.pendingPaise == 0 ? 'Settled' : 'Balance Due',
+                                    deal.pendingPaise == 0
+                                        ? 'Settled'
+                                        : 'Balance Due',
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
-                                      color: deal.pendingPaise == 0 ? p.success : p.warn,
+                                      color: deal.pendingPaise == 0
+                                          ? p.success
+                                          : p.warn,
                                     ),
                                   ),
                                 ],
                               ),
                               const SizedBox(height: 8),
-                              Text(deal.workTitle, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                              Text(
+                                deal.workTitle,
+                                style: const TextStyle(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                               Text(
                                 '${clients[deal.clientId]?.name ?? 'Client'} · ${clients[deal.clientId]?.phone ?? ''}',
                                 style: TextStyle(color: p.muted, fontSize: 13),
@@ -322,9 +418,30 @@ class _PaymentsTabState extends State<PaymentsTab> {
                               const SizedBox(height: 10),
                               Row(
                                 children: [
-                                  Expanded(child: _PayMetric(label: 'Confirmed', value: MoneyFormat.formatInr(deal.effectiveAmountPaise))),
-                                  Expanded(child: _PayMetric(label: 'Received', value: MoneyFormat.formatInr(deal.receivedAmountPaise))),
-                                  Expanded(child: _PayMetric(label: 'Pending', value: MoneyFormat.formatInr(deal.pendingPaise))),
+                                  Expanded(
+                                    child: _PayMetric(
+                                      label: 'Confirmed',
+                                      value: MoneyFormat.formatInr(
+                                        deal.effectiveAmountPaise,
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: _PayMetric(
+                                      label: 'Received',
+                                      value: MoneyFormat.formatInr(
+                                        deal.receivedAmountPaise,
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: _PayMetric(
+                                      label: 'Pending',
+                                      value: MoneyFormat.formatInr(
+                                        deal.pendingPaise,
+                                      ),
+                                    ),
+                                  ),
                                 ],
                               ),
                               const SizedBox(height: 10),
@@ -335,26 +452,39 @@ class _PaymentsTabState extends State<PaymentsTab> {
                                     onPressed: () => showModalBottomSheet(
                                       context: context,
                                       isScrollControlled: true,
-                                      builder: (_) => RecordPaymentSheet(controller: c, deal: deal),
+                                      builder: (_) => RecordPaymentSheet(
+                                        controller: c,
+                                        deal: deal,
+                                      ),
                                     ),
                                     icon: const Icon(Icons.add, size: 17),
                                     label: const Text('Record Payment'),
                                   ),
-                                  if (deal.pendingPaise > 0 && clients[deal.clientId] != null)
+                                  if (deal.pendingPaise > 0 &&
+                                      clients[deal.clientId] != null)
                                     OutlinedButton.icon(
                                       onPressed: () => launchExternalSafely(
                                         context,
                                         ContactUtils.buildWhatsAppUri(
                                           phone: clients[deal.clientId]!.phone,
-                                          message: ContactUtils.stageWhatsAppMessage(
-                                            client: clients[deal.clientId]!,
-                                            deal: deal,
-                                            companyName: c.profile.displayName,
-                                          ),
+                                          message:
+                                              ContactUtils.stageWhatsAppMessage(
+                                                client: clients[deal.clientId]!,
+                                                deal: deal,
+                                                companyName:
+                                                    c.profile.displayName,
+                                              ),
                                         ),
                                       ),
-                                      icon: Icon(Icons.chat_bubble_outline, size: 16, color: p.success),
-                                      label: Text('Remind', style: TextStyle(color: p.success)),
+                                      icon: Icon(
+                                        Icons.chat_bubble_outline,
+                                        size: 16,
+                                        color: p.success,
+                                      ),
+                                      label: Text(
+                                        'Remind',
+                                        style: TextStyle(color: p.success),
+                                      ),
                                     ),
                                 ],
                               ),
@@ -388,7 +518,11 @@ class _PayMetric extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           value,
-          style: AppTheme.monoStyle(size: 13.5, weight: FontWeight.w800, color: color ?? p.text),
+          style: AppTheme.monoStyle(
+            size: 13.5,
+            weight: FontWeight.w800,
+            color: color ?? p.text,
+          ),
         ),
       ],
     );

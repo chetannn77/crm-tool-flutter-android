@@ -65,14 +65,18 @@ class _AuthScreenState extends State<AuthScreen> {
           );
           if (!immediate && mounted) {
             setState(() {
-              _info = 'Account created! Check your inbox to confirm your email, then sign in.';
+              _info =
+                  'Account created! Check your inbox to confirm your email, then sign in.';
               _mode = _AuthMode.signIn;
             });
           }
         case _AuthMode.forgotPassword:
           await widget.controller.sendPasswordReset(_emailCtrl.text);
           if (mounted) {
-            setState(() => _info = 'Password reset link sent to ${_emailCtrl.text.trim()}.');
+            setState(
+              () => _info =
+                  'Password reset link sent to ${_emailCtrl.text.trim()}.',
+            );
           }
       }
     } catch (e) {
@@ -109,11 +113,14 @@ class _AuthScreenState extends State<AuthScreen> {
                           recovery
                               ? 'Set New Password'
                               : _mode == _AuthMode.signUp
-                                  ? 'Create Workspace'
-                                  : _mode == _AuthMode.forgotPassword
-                                      ? 'Reset Password'
-                                      : 'Sign In',
-                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                              ? 'Create Workspace'
+                              : _mode == _AuthMode.forgotPassword
+                              ? 'Reset Password'
+                              : 'Sign In',
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -130,7 +137,10 @@ class _AuthScreenState extends State<AuthScreen> {
                               color: p.dangerSoft,
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: Text(_error, style: TextStyle(color: p.danger, fontSize: 13)),
+                            child: Text(
+                              _error,
+                              style: TextStyle(color: p.danger, fontSize: 13),
+                            ),
                           ),
                           const SizedBox(height: 12),
                         ],
@@ -141,7 +151,10 @@ class _AuthScreenState extends State<AuthScreen> {
                               color: p.successSoft,
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: Text(_info, style: TextStyle(color: p.success, fontSize: 13)),
+                            child: Text(
+                              _info,
+                              style: TextStyle(color: p.success, fontSize: 13),
+                            ),
                           ),
                           const SizedBox(height: 12),
                         ],
@@ -171,15 +184,23 @@ class _AuthScreenState extends State<AuthScreen> {
                             ),
                             const SizedBox(height: 12),
                           ],
-                          if (_mode != _AuthMode.forgotPassword || recovery) ...[
+                          if (_mode != _AuthMode.forgotPassword ||
+                              recovery) ...[
                             TextFormField(
                               controller: _passwordCtrl,
                               obscureText: _obscure,
                               decoration: InputDecoration(
-                                labelText: recovery ? 'New Password' : 'Password',
+                                labelText: recovery
+                                    ? 'New Password'
+                                    : 'Password',
                                 suffixIcon: IconButton(
-                                  onPressed: () => setState(() => _obscure = !_obscure),
-                                  icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
+                                  onPressed: () =>
+                                      setState(() => _obscure = !_obscure),
+                                  icon: Icon(
+                                    _obscure
+                                        ? Icons.visibility
+                                        : Icons.visibility_off,
+                                  ),
                                 ),
                               ),
                               validator: (v) => (v == null || v.length < 8)
@@ -192,7 +213,9 @@ class _AuthScreenState extends State<AuthScreen> {
                             TextFormField(
                               controller: _confirmCtrl,
                               obscureText: _obscure,
-                              decoration: const InputDecoration(labelText: 'Confirm Password'),
+                              decoration: const InputDecoration(
+                                labelText: 'Confirm Password',
+                              ),
                             ),
                           ],
                           if (_mode == _AuthMode.signIn && !recovery)
@@ -211,21 +234,26 @@ class _AuthScreenState extends State<AuthScreen> {
                             const SizedBox(height: 14),
                           FilledButton(
                             onPressed: _busy ? null : _submit,
-                            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(48),
+                            ),
                             child: _busy
                                 ? const SizedBox(
                                     width: 20,
                                     height: 20,
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
                                   )
                                 : Text(
                                     recovery
                                         ? 'Update Password'
                                         : _mode == _AuthMode.signUp
-                                            ? 'Create Account'
-                                            : _mode == _AuthMode.forgotPassword
-                                                ? 'Send Reset Link'
-                                                : 'Sign In',
+                                        ? 'Create Account'
+                                        : _mode == _AuthMode.forgotPassword
+                                        ? 'Send Reset Link'
+                                        : 'Sign In',
                                   ),
                           ),
                           if (!recovery) ...[
@@ -236,7 +264,9 @@ class _AuthScreenState extends State<AuthScreen> {
                                   _mode = _AuthMode.signUp;
                                   _error = '';
                                 }),
-                                child: const Text('New business? Create an account'),
+                                child: const Text(
+                                  'New business? Create an account',
+                                ),
                               )
                             else
                               TextButton(
@@ -263,10 +293,14 @@ class _AuthScreenState extends State<AuthScreen> {
                           const SizedBox(height: 12),
                         ],
                         OutlinedButton.icon(
-                          onPressed: _busy ? null : () => widget.controller.enterLocalWorkspace(),
+                          onPressed: _busy
+                              ? null
+                              : () => widget.controller.enterLocalWorkspace(),
                           icon: const Icon(Icons.smartphone_outlined),
                           label: const Text('Use Local Offline Workspace'),
-                          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(48),
+                          ),
                         ),
                       ],
                     ),

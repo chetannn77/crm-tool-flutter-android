@@ -70,6 +70,7 @@ class CrmController extends ChangeNotifier {
 
   /// Incremented on Ctrl+K / Ctrl+F so the active tab focuses its search field.
   final ValueNotifier<int> searchFocusTick = ValueNotifier<int>(0);
+
   /// Non-null when desktop toast notifications fall back to an in-app banner.
   final ValueNotifier<({String title, String body})?> desktopBanner =
       ValueNotifier<({String title, String body})?>(null);
@@ -120,8 +121,9 @@ class CrmController extends ChangeNotifier {
   List<ClientModel> get activeClients =>
       (_snapshot?.clients ?? const []).where((c) => !c.isDeleted).toList();
 
-  Map<String, ClientModel> get clientsById =>
-      {for (final c in _snapshot?.clients ?? const <ClientModel>[]) c.id: c};
+  Map<String, ClientModel> get clientsById => {
+    for (final c in _snapshot?.clients ?? const <ClientModel>[]) c.id: c,
+  };
 
   List<DealModel> get activeDeals {
     final deletedClients = {
@@ -134,16 +136,20 @@ class CrmController extends ChangeNotifier {
   }
 
   ReminderDigest get reminderDigest => ReminderEngine.computeDigest(
-        deals: activeDeals,
-        clientsById: clientsById,
-        activities: _snapshot?.activities ?? const [],
-        now: DateTime.now(),
-        localCleared: _localClearedToday,
-      );
+    deals: activeDeals,
+    clientsById: clientsById,
+    activities: _snapshot?.activities ?? const [],
+    now: DateTime.now(),
+    localCleared: _localClearedToday,
+  );
 
   int get trashCount {
-    final cCount = (_snapshot?.clients ?? const []).where((c) => c.isDeleted).length;
-    final dCount = (_snapshot?.deals ?? const []).where((d) => d.isDeleted).length;
+    final cCount = (_snapshot?.clients ?? const [])
+        .where((c) => c.isDeleted)
+        .length;
+    final dCount = (_snapshot?.deals ?? const [])
+        .where((d) => d.isDeleted)
+        .length;
     return cCount + dCount;
   }
 
@@ -175,7 +181,9 @@ class CrmController extends ChangeNotifier {
         try {
           await _openSupabaseSession(session.user);
         } catch (e) {
-          final offlineRestored = await _tryRestoreOfflineSupabaseSession(session.user);
+          final offlineRestored = await _tryRestoreOfflineSupabaseSession(
+            session.user,
+          );
           if (!offlineRestored) {
             _syncError = ContactUtils.friendlyError(e);
           } else {
@@ -185,9 +193,9 @@ class CrmController extends ChangeNotifier {
       }
     } else {
       // Check if user already started local offline workspace previously.
-      final existingLocal = await (db.select(db.workspaces)
-            ..where((t) => t.id.equals(_localWorkspaceId)))
-          .getSingleOrNull();
+      final existingLocal = await (db.select(
+        db.workspaces,
+      )..where((t) => t.id.equals(_localWorkspaceId))).getSingleOrNull();
       if (existingLocal != null) {
         await enterLocalWorkspace();
       }
@@ -262,7 +270,8 @@ class CrmController extends ChangeNotifier {
 
   void handleLifecycleState(AppLifecycleState state) async {
     if (!_authenticated) return;
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
       _backgroundedAt ??= DateTime.now();
       return;
     }
@@ -319,7 +328,9 @@ class CrmController extends ChangeNotifier {
   Future<void> signIn(String email, String password) async {
     final client = _supabase;
     if (client == null) {
-      throw const FormatException('Cloud sync is not configured. Use Local Offline Workspace.');
+      throw const FormatException(
+        'Cloud sync is not configured. Use Local Offline Workspace.',
+      );
     }
     final res = await client.auth.signInWithPassword(
       email: email.trim(),
@@ -339,12 +350,18 @@ class CrmController extends ChangeNotifier {
   }) async {
     final client = _supabase;
     if (client == null) {
-      throw const FormatException('Cloud sync is not configured. Use Local Offline Workspace.');
+      throw const FormatException(
+        'Cloud sync is not configured. Use Local Offline Workspace.',
+      );
     }
     final res = await client.auth.signUp(
       email: email.trim(),
       password: password,
-      data: {'company_name': companyName.trim().isEmpty ? 'CRM TOOL' : companyName.trim()},
+      data: {
+        'company_name': companyName.trim().isEmpty
+            ? 'CRM TOOL'
+            : companyName.trim(),
+      },
     );
     final session = res.session;
     final user = res.user;
@@ -367,7 +384,9 @@ class CrmController extends ChangeNotifier {
     final client = _supabase;
     if (client == null) return;
     if (newPassword.length < 8) {
-      throw const FormatException('Choose a password with at least 8 characters.');
+      throw const FormatException(
+        'Choose a password with at least 8 characters.',
+      );
     }
     await client.auth.updateUser(UserAttributes(password: newPassword));
     _recoveryMode = false;
@@ -375,15 +394,16 @@ class CrmController extends ChangeNotifier {
   }
 
   Future<bool> _tryRestoreOfflineSupabaseSession(User user) async {
-    final prefRow = await (db.select(db.userPreferences)
-          ..where((t) => t.userId.equals(user.id)))
-        .getSingleOrNull();
+    final prefRow = await (db.select(
+      db.userPreferences,
+    )..where((t) => t.userId.equals(user.id))).getSingleOrNull();
     if (prefRow == null) return false;
     _localMode = false;
     _userId = user.id;
     _userEmail = user.email ?? 'Partner';
     _workspaceId = prefRow.workspaceId;
-    _backendKind = prefRow.workspaceId == HarvaSchemaAdapter.harvaSharedWorkspaceId
+    _backendKind =
+        prefRow.workspaceId == HarvaSchemaAdapter.harvaSharedWorkspaceId
         ? RemoteBackendKind.harvaShared
         : RemoteBackendKind.multiTenant;
     _authenticated = true;
@@ -392,7 +412,10 @@ class CrmController extends ChangeNotifier {
     return true;
   }
 
-  Future<void> _openSupabaseSession(User user, {String? initialCompanyName}) async {
+  Future<void> _openSupabaseSession(
+    User user, {
+    String? initialCompanyName,
+  }) async {
     final client = _supabase!;
     _localMode = false;
     _userId = user.id;
@@ -401,19 +424,23 @@ class CrmController extends ChangeNotifier {
     String wsId;
     try {
       await _ensureValidSupabaseSession();
-      wsId = await client.rpc(
-        'bootstrap_workspace',
-        params: {
-          'p_company_name': initialCompanyName?.trim().isNotEmpty == true
-              ? initialCompanyName!.trim()
-              : 'CRM TOOL',
-        },
-      ) as String;
+      wsId =
+          await client.rpc(
+                'bootstrap_workspace',
+                params: {
+                  'p_company_name':
+                      initialCompanyName?.trim().isNotEmpty == true
+                      ? initialCompanyName!.trim()
+                      : 'CRM TOOL',
+                },
+              )
+              as String;
       _backendKind = RemoteBackendKind.multiTenant;
       _harvaGateway = null;
     } on PostgrestException catch (e) {
       final code = (e.code ?? '').trim();
-      final missingFn = (code == 'PGRST202' ||
+      final missingFn =
+          (code == 'PGRST202' ||
               code == '42883' ||
               e.message.toLowerCase().contains('bootstrap_workspace')) &&
           code != '401' &&
@@ -533,10 +560,7 @@ class CrmController extends ChangeNotifier {
       final gateway = _backendKind == RemoteBackendKind.harvaShared
           ? (_harvaGateway ??= HarvaSupabaseSyncGateway(_supabase!))
           : SupabaseSyncGateway(_supabase!);
-      final engine = SyncEngine(
-        db: db,
-        gateway: gateway,
-      );
+      final engine = SyncEngine(db: db, gateway: gateway);
       final result = await engine.syncNow(
         workspaceId: _workspaceId,
         userId: _userId,
@@ -570,15 +594,14 @@ class CrmController extends ChangeNotifier {
   }) async {
     await repo.saveWorkspaceProfile(
       profile.copyWith(
-        companyName: companyName.trim().isEmpty ? 'CRM TOOL' : companyName.trim(),
+        companyName: companyName.trim().isEmpty
+            ? 'CRM TOOL'
+            : companyName.trim(),
         businessPhone: phone.trim(),
       ),
     );
     await repo.savePreferences(
-      preferences.copyWith(
-        onboardingCompleted: true,
-        schedule: schedule,
-      ),
+      preferences.copyWith(onboardingCompleted: true, schedule: schedule),
     );
     await _reloadSnapshot();
     notifyListeners();
@@ -756,9 +779,7 @@ class CrmController extends ChangeNotifier {
   }
 
   Future<void> restoreDeal(DealModel deal) async {
-    await repo.saveDeal(
-      deal.copyWith(isDeleted: false, clearDeletedAt: true),
-    );
+    await repo.saveDeal(deal.copyWith(isDeleted: false, clearDeletedAt: true));
     await _reloadSnapshot();
     notifyListeners();
     unawaited(syncNow());
@@ -810,8 +831,9 @@ class CrmController extends ChangeNotifier {
   String exportJsonSnapshotString() {
     final snap = _snapshot;
     if (snap == null) return '{}';
-    return const JsonEncoder.withIndent('  ')
-        .convert(BackupService.buildJsonSnapshot(snap));
+    return const JsonEncoder.withIndent(
+      '  ',
+    ).convert(BackupService.buildJsonSnapshot(snap));
   }
 
   Future<void> checkUpdatesSilently() async {

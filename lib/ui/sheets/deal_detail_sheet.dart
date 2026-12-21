@@ -75,10 +75,13 @@ class _DealDetailSheetState extends State<DealDetailSheet> {
       if (title.isEmpty) throw const FormatException('Enter a work title.');
       final amountPaise = MoneyFormat.parseAmountToPaise(_amountCtrl.text);
 
-      final isConfirmed = deal.stage == DealStage.confirmedWorking ||
+      final isConfirmed =
+          deal.stage == DealStage.confirmedWorking ||
           deal.stage == DealStage.completed;
       final nextQuoted = isConfirmed ? deal.quotedAmountPaise : amountPaise;
-      final nextConfirmed = isConfirmed ? amountPaise : deal.confirmedAmountPaise;
+      final nextConfirmed = isConfirmed
+          ? amountPaise
+          : deal.confirmedAmountPaise;
       final nextLocked = isConfirmed ? (amountPaise > 0) : deal.amountLocked;
 
       MoneyFormat.validateSettlement(
@@ -88,7 +91,9 @@ class _DealDetailSheetState extends State<DealDetailSheet> {
       );
 
       final refRaw = _quoteRefCtrl.text.trim();
-      final looksLikeScheme = RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*:').hasMatch(refRaw);
+      final looksLikeScheme = RegExp(
+        r'^[a-zA-Z][a-zA-Z0-9+.-]*:',
+      ).hasMatch(refRaw);
       if (looksLikeScheme && ContactUtils.secureHttpsUrl(refRaw) == null) {
         throw const FormatException('Use HTTPS for external quotation links.');
       }
@@ -107,9 +112,9 @@ class _DealDetailSheetState extends State<DealDetailSheet> {
         if (isConfirmed) {
           setState(() => _amountUnlocked = false);
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Deal saved')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Deal saved')));
       }
     } catch (e) {
       setState(() => _error = ContactUtils.friendlyError(e));
@@ -146,9 +151,9 @@ class _DealDetailSheetState extends State<DealDetailSheet> {
         setState(() => _amountUnlocked = false);
       }
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Moved to ${target.label}')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Moved to ${target.label}')));
       }
     } catch (e) {
       setState(() => _error = ContactUtils.friendlyError(e));
@@ -158,7 +163,13 @@ class _DealDetailSheetState extends State<DealDetailSheet> {
   }
 
   Future<({String reason, String note})?> _promptLostReason() async {
-    const presets = ['Price High', 'Competitor', 'Project Delayed', 'Out of Area', 'Other'];
+    const presets = [
+      'Price High',
+      'Competitor',
+      'Project Delayed',
+      'Out of Area',
+      'Other',
+    ];
     var selected = presets.first;
     final noteCtrl = TextEditingController();
     final res = await showDialog<({String reason, String note})>(
@@ -191,10 +202,16 @@ class _DealDetailSheetState extends State<DealDetailSheet> {
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
             FilledButton(
               onPressed: () {
-                Navigator.pop(ctx, (reason: selected, note: noteCtrl.text.trim()));
+                Navigator.pop(ctx, (
+                  reason: selected,
+                  note: noteCtrl.text.trim(),
+                ));
               },
               child: const Text('Mark Lost'),
             ),
@@ -223,16 +240,20 @@ class _DealDetailSheetState extends State<DealDetailSheet> {
         _syncFields(deal);
         final client = widget.controller.clientsById[deal.clientId];
         final p = context.palette;
-        final payments = (widget.controller.snapshot?.payments ?? const <DealPaymentModel>[])
-            .where((pay) => pay.dealId == deal.id)
-            .toList()
-          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-        final activities = (widget.controller.snapshot?.activities ?? const <DealActivityModel>[])
-            .where((act) => act.dealId == deal.id)
-            .toList()
-          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        final payments =
+            (widget.controller.snapshot?.payments ?? const <DealPaymentModel>[])
+                .where((pay) => pay.dealId == deal.id)
+                .toList()
+              ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        final activities =
+            (widget.controller.snapshot?.activities ??
+                    const <DealActivityModel>[])
+                .where((act) => act.dealId == deal.id)
+                .toList()
+              ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-        final isConfirmedOrDone = deal.stage == DealStage.confirmedWorking ||
+        final isConfirmedOrDone =
+            deal.stage == DealStage.confirmedWorking ||
             deal.stage == DealStage.completed;
         final amountReadOnly = isConfirmedOrDone && !_amountUnlocked;
 
@@ -274,7 +295,10 @@ class _DealDetailSheetState extends State<DealDetailSheet> {
                           const SizedBox(height: 8),
                           Text(
                             deal.workTitle,
-                            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+                            style: const TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                           if (client != null)
                             Padding(
@@ -310,11 +334,15 @@ class _DealDetailSheetState extends State<DealDetailSheet> {
                   onDone: deal.stage.isClosed
                       ? null
                       : () async {
-                          final undo = await widget.controller.markFollowupDone(deal);
+                          final undo = await widget.controller.markFollowupDone(
+                            deal,
+                          );
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: const Text('Follow-up marked done & alert cleared'),
+                                content: const Text(
+                                  'Follow-up marked done & alert cleared',
+                                ),
                                 action: SnackBarAction(
                                   label: undo.label,
                                   onPressed: () => undo.onUndo(),
@@ -326,16 +354,19 @@ class _DealDetailSheetState extends State<DealDetailSheet> {
                   onReschedule: deal.stage == DealStage.lost
                       ? null
                       : () => showModalBottomSheet(
-                            context: context,
-                            isScrollControlled: true,
-                            builder: (_) => FollowupScheduleSheet(
-                              controller: widget.controller,
-                              deal: deal,
-                            ),
+                          context: context,
+                          isScrollControlled: true,
+                          builder: (_) => FollowupScheduleSheet(
+                            controller: widget.controller,
+                            deal: deal,
                           ),
+                        ),
                 ),
                 const SizedBox(height: 16),
-                const Text('6-Stage Follow-Up Flow', style: TextStyle(fontWeight: FontWeight.w700)),
+                const Text(
+                  '6-Stage Follow-Up Flow',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
@@ -349,7 +380,8 @@ class _DealDetailSheetState extends State<DealDetailSheet> {
                     );
                   }).toList(),
                 ),
-                if (deal.stage == DealStage.lost && deal.lostReason.isNotEmpty) ...[
+                if (deal.stage == DealStage.lost &&
+                    deal.lostReason.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Container(
                     padding: const EdgeInsets.all(10),
@@ -359,7 +391,11 @@ class _DealDetailSheetState extends State<DealDetailSheet> {
                     ),
                     child: Text(
                       'Loss Reason: ${deal.lostReason}',
-                      style: TextStyle(color: p.danger, fontSize: 13, fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        color: p.danger,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -375,23 +411,32 @@ class _DealDetailSheetState extends State<DealDetailSheet> {
                       child: TextField(
                         controller: _amountCtrl,
                         readOnly: amountReadOnly,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
                         decoration: InputDecoration(
                           labelText: isConfirmedOrDone
                               ? 'Confirmed Deal Amount (₹)'
                               : deal.stage == DealStage.quotationSent
-                                  ? 'Quoted Amount (₹)'
-                                  : 'Estimated / Quoted Amount (₹)',
-                          helperText: amountReadOnly ? 'Locked on confirmation' : null,
+                              ? 'Quoted Amount (₹)'
+                              : 'Estimated / Quoted Amount (₹)',
+                          helperText: amountReadOnly
+                              ? 'Locked on confirmation'
+                              : null,
                         ),
                       ),
                     ),
                     if (isConfirmedOrDone) ...[
                       const SizedBox(width: 8),
                       IconButton.outlined(
-                        tooltip: _amountUnlocked ? 'Lock amount' : 'Unlock to edit',
-                        onPressed: () => setState(() => _amountUnlocked = !_amountUnlocked),
-                        icon: Icon(_amountUnlocked ? Icons.lock_open : Icons.lock),
+                        tooltip: _amountUnlocked
+                            ? 'Lock amount'
+                            : 'Unlock to edit',
+                        onPressed: () =>
+                            setState(() => _amountUnlocked = !_amountUnlocked),
+                        icon: Icon(
+                          _amountUnlocked ? Icons.lock_open : Icons.lock,
+                        ),
                       ),
                     ],
                   ],
@@ -426,7 +471,13 @@ class _DealDetailSheetState extends State<DealDetailSheet> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Payments & Balance', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    const Text(
+                      'Payments & Balance',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                     TextButton.icon(
                       onPressed: () => showModalBottomSheet(
                         context: context,
@@ -451,13 +502,22 @@ class _DealDetailSheetState extends State<DealDetailSheet> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: _MetricMini('Confirmed', MoneyFormat.formatInr(deal.effectiveAmountPaise)),
+                        child: _MetricMini(
+                          'Confirmed',
+                          MoneyFormat.formatInr(deal.effectiveAmountPaise),
+                        ),
                       ),
                       Expanded(
-                        child: _MetricMini('Received', MoneyFormat.formatInr(deal.receivedAmountPaise)),
+                        child: _MetricMini(
+                          'Received',
+                          MoneyFormat.formatInr(deal.receivedAmountPaise),
+                        ),
                       ),
                       Expanded(
-                        child: _MetricMini('Balance Due', MoneyFormat.formatInr(deal.pendingPaise)),
+                        child: _MetricMini(
+                          'Balance Due',
+                          MoneyFormat.formatInr(deal.pendingPaise),
+                        ),
                       ),
                     ],
                   ),
@@ -468,7 +528,10 @@ class _DealDetailSheetState extends State<DealDetailSheet> {
                     contentPadding: EdgeInsets.zero,
                     title: Text(
                       '${MoneyFormat.formatInr(pay.amountPaise)} · ${pay.paymentMode}',
-                      style: AppTheme.monoStyle(size: 14, weight: FontWeight.w700),
+                      style: AppTheme.monoStyle(
+                        size: 14,
+                        weight: FontWeight.w700,
+                      ),
                     ),
                     subtitle: Text(
                       '${AppDateUtils.formatDate(pay.paymentDate)} · ${pay.receiptNumber}'
@@ -478,12 +541,13 @@ class _DealDetailSheetState extends State<DealDetailSheet> {
                       tooltip: 'Share Receipt PDF',
                       icon: const Icon(Icons.picture_as_pdf_outlined),
                       onPressed: () async {
-                        final bytes = await PdfStatementService.buildReceiptBytes(
-                          profile: widget.controller.profile,
-                          payment: pay,
-                          deal: deal,
-                          client: client,
-                        );
+                        final bytes =
+                            await PdfStatementService.buildReceiptBytes(
+                              profile: widget.controller.profile,
+                              payment: pay,
+                              deal: deal,
+                              client: client,
+                            );
                         final saved = await PdfStatementService.sharePdf(
                           bytes: bytes,
                           fileName: '${pay.receiptNumber}.pdf',
@@ -497,14 +561,19 @@ class _DealDetailSheetState extends State<DealDetailSheet> {
                   ),
                 ),
                 const Divider(height: 28),
-                const Text('Follow-Up Log & Notes', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                const Text(
+                  'Follow-Up Log & Notes',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
                     Expanded(
                       child: TextField(
                         controller: _newNoteCtrl,
-                        decoration: const InputDecoration(hintText: 'Add a quick note…'),
+                        decoration: const InputDecoration(
+                          hintText: 'Add a quick note…',
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -534,10 +603,17 @@ class _DealDetailSheetState extends State<DealDetailSheet> {
                         children: [
                           Text(
                             '${act.activityType} · ${AppDateUtils.formatTimestamp(act.createdAt)}',
-                            style: TextStyle(fontSize: 11.5, color: p.muted, fontWeight: FontWeight.w600),
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: p.muted,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                           const SizedBox(height: 2),
-                          Text(act.note, style: const TextStyle(fontSize: 13.5)),
+                          Text(
+                            act.note,
+                            style: const TextStyle(fontSize: 13.5),
+                          ),
                         ],
                       ),
                     ),
@@ -550,10 +626,18 @@ class _DealDetailSheetState extends State<DealDetailSheet> {
                       context: context,
                       builder: (ctx) => AlertDialog(
                         title: const Text('Move deal to Trash?'),
-                        content: const Text('You can restore it within 30 days from Settings → Trash Bin.'),
+                        content: const Text(
+                          'You can restore it within 30 days from Settings → Trash Bin.',
+                        ),
                         actions: [
-                          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Move to Trash')),
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: const Text('Cancel'),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: const Text('Move to Trash'),
+                          ),
                         ],
                       ),
                     );
@@ -563,7 +647,10 @@ class _DealDetailSheetState extends State<DealDetailSheet> {
                     }
                   },
                   icon: Icon(Icons.delete_outline, color: p.danger),
-                  label: Text('Move to Trash', style: TextStyle(color: p.danger)),
+                  label: Text(
+                    'Move to Trash',
+                    style: TextStyle(color: p.danger),
+                  ),
                 ),
               ],
             ),
@@ -587,7 +674,10 @@ class _MetricMini extends StatelessWidget {
       children: [
         Text(label, style: TextStyle(fontSize: 11, color: p.muted)),
         const SizedBox(height: 2),
-        Text(value, style: AppTheme.monoStyle(size: 13.5, weight: FontWeight.w800)),
+        Text(
+          value,
+          style: AppTheme.monoStyle(size: 13.5, weight: FontWeight.w800),
+        ),
       ],
     );
   }

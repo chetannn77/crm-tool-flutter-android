@@ -82,15 +82,18 @@ class ReminderEngine {
     Map<String, String> localCleared = const {},
   }) {
     if (localCleared[deal.id] == today) return true;
-    final todayActs = activities
-        .where((a) =>
-            a.dealId == deal.id &&
-            AppDateUtils.dateKey(a.createdAt) == today &&
-            (a.activityType == 'Follow-up completed' ||
-                a.activityType == 'Follow-up reopened' ||
-                a.activityType == 'Reminder time'))
-        .toList()
-      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    final todayActs =
+        activities
+            .where(
+              (a) =>
+                  a.dealId == deal.id &&
+                  AppDateUtils.dateKey(a.createdAt) == today &&
+                  (a.activityType == 'Follow-up completed' ||
+                      a.activityType == 'Follow-up reopened' ||
+                      a.activityType == 'Reminder time'),
+            )
+            .toList()
+          ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
 
     if (todayActs.isEmpty) return false;
     final latest = todayActs.last;
@@ -156,9 +159,13 @@ class ReminderEngine {
       if (fDate != null && fDate.compareTo(today) < 0) {
         kind = 'overdue';
         urgency = 0;
-        reason = 'Overdue · ${AppDateUtils.formatDate(fDate)}'
+        reason =
+            'Overdue · ${AppDateUtils.formatDate(fDate)}'
             '${rTime != null ? ' ${AppDateUtils.formatTime12(rTime)}' : ''}';
-      } else if (fDate == today && rMins != null && rMins <= nowMins && !clearedToday) {
+      } else if (fDate == today &&
+          rMins != null &&
+          rMins <= nowMins &&
+          !clearedToday) {
         kind = 'exact';
         urgency = 1;
         reason = 'Scheduled ${AppDateUtils.formatTime12(rTime)}';
@@ -180,15 +187,17 @@ class ReminderEngine {
         if (stageCounts.containsKey(deal.stage)) {
           stageCounts[deal.stage] = stageCounts[deal.stage]! + 1;
         }
-        items.add(ReminderItem(
-          deal: deal,
-          client: client,
-          kind: kind,
-          urgency: urgency,
-          dateKey: fDate ?? today,
-          time: rTime,
-          reasonLabel: reason,
-        ));
+        items.add(
+          ReminderItem(
+            deal: deal,
+            client: client,
+            kind: kind,
+            urgency: urgency,
+            dateKey: fDate ?? today,
+            time: rTime,
+            reasonLabel: reason,
+          ),
+        );
       }
     }
 
@@ -225,10 +234,14 @@ class ReminderEngine {
       parts.add('${digest.stageCounts[DealStage.newInquiry]} New Inquiry');
     }
     if ((digest.stageCounts[DealStage.siteVisitedRfq] ?? 0) > 0) {
-      parts.add('${digest.stageCounts[DealStage.siteVisitedRfq]} Site Visited & RFQ');
+      parts.add(
+        '${digest.stageCounts[DealStage.siteVisitedRfq]} Site Visited & RFQ',
+      );
     }
     if ((digest.stageCounts[DealStage.quotationSent] ?? 0) > 0) {
-      parts.add('${digest.stageCounts[DealStage.quotationSent]} Quotation Sent');
+      parts.add(
+        '${digest.stageCounts[DealStage.quotationSent]} Quotation Sent',
+      );
     }
     if ((digest.stageCounts[DealStage.confirmedWorking] ?? 0) > 0) {
       parts.add('${digest.stageCounts[DealStage.confirmedWorking]} Working');
@@ -237,7 +250,9 @@ class ReminderEngine {
     final prefix = companyName.trim().isEmpty ? 'CRM TOOL' : companyName.trim();
     final lead = count == 1 ? '1 client follow-up' : '$count client follow-ups';
     final detail = parts.isNotEmpty ? ' (${parts.join(', ')})' : '';
-    final overdueNote = digest.overdue > 0 ? ' · ${digest.overdue} overdue' : '';
+    final overdueNote = digest.overdue > 0
+        ? ' · ${digest.overdue} overdue'
+        : '';
 
     return (
       title: '$prefix · $slotLabel Follow-Up',
@@ -263,9 +278,24 @@ class ReminderEngine {
     final prefix = companyName.trim().isEmpty ? 'CRM TOOL' : companyName.trim();
 
     final slots = [
-      (key: 'morning', label: 'Morning', time: schedule.morningTime, enabled: schedule.morningEnabled),
-      (key: 'afternoon', label: 'Afternoon', time: schedule.afternoonTime, enabled: schedule.afternoonEnabled),
-      (key: 'evening', label: 'Evening', time: schedule.eveningTime, enabled: schedule.eveningEnabled),
+      (
+        key: 'morning',
+        label: 'Morning',
+        time: schedule.morningTime,
+        enabled: schedule.morningEnabled,
+      ),
+      (
+        key: 'afternoon',
+        label: 'Afternoon',
+        time: schedule.afternoonTime,
+        enabled: schedule.afternoonEnabled,
+      ),
+      (
+        key: 'evening',
+        label: 'Evening',
+        time: schedule.eveningTime,
+        enabled: schedule.eveningEnabled,
+      ),
     ];
 
     for (var offset = 0; offset < slotDays; offset++) {
@@ -300,14 +330,16 @@ class ReminderEngine {
         );
         if (summary == null) continue;
 
-        planned.add(PlannedNotification(
-          id: notificationIdForTag(summary.tag),
-          title: summary.title,
-          body: summary.body,
-          scheduledAt: scheduledAt,
-          payload: 'dashboard',
-          tag: summary.tag,
-        ));
+        planned.add(
+          PlannedNotification(
+            id: notificationIdForTag(summary.tag),
+            title: summary.title,
+            body: summary.body,
+            scheduledAt: scheduledAt,
+            payload: 'dashboard',
+            tag: summary.tag,
+          ),
+        );
       }
     }
 
@@ -325,14 +357,17 @@ class ReminderEngine {
       if (d == null || !d.isAfter(now) || d.isAfter(horizon)) continue;
 
       final clientName = client?.name ?? 'Client';
-      planned.add(PlannedNotification(
-        id: dealNotificationId(deal.id),
-        title: '$prefix · Client Reminder',
-        body: '$clientName — ${deal.workTitle} (${AppDateUtils.formatTime12(rTime)})',
-        scheduledAt: d,
-        payload: 'deal:${deal.id}',
-        tag: 'deal:${deal.id}',
-      ));
+      planned.add(
+        PlannedNotification(
+          id: dealNotificationId(deal.id),
+          title: '$prefix · Client Reminder',
+          body:
+              '$clientName — ${deal.workTitle} (${AppDateUtils.formatTime12(rTime)})',
+          scheduledAt: d,
+          payload: 'deal:${deal.id}',
+          tag: 'deal:${deal.id}',
+        ),
+      );
     }
 
     return planned;

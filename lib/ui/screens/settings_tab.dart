@@ -67,7 +67,9 @@ class _SettingsTabState extends State<SettingsTab> {
   }
 
   Future<void> _refreshSecurityState() async {
-    final cfg = await widget.controller.appLock.getConfig(widget.controller.userId);
+    final cfg = await widget.controller.appLock.getConfig(
+      widget.controller.userId,
+    );
     final bio = await widget.controller.appLock.canUseBiometrics();
     if (mounted) {
       setState(() {
@@ -105,7 +107,11 @@ class _SettingsTabState extends State<SettingsTab> {
       if (mounted) {
         setState(() => _dirty = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Company branding saved for header & PDF statements.')),
+          const SnackBar(
+            content: Text(
+              'Company branding saved for header & PDF statements.',
+            ),
+          ),
         );
       }
     } finally {
@@ -148,13 +154,15 @@ class _SettingsTabState extends State<SettingsTab> {
       }
     } on FormatException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Notification unavailable: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Notification unavailable: $e')));
       }
     }
   }
@@ -168,7 +176,9 @@ class _SettingsTabState extends State<SettingsTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialog) => AlertDialog(
-          title: Text(_lockConfig == null ? 'Enable App Lock PIN' : 'Change App Lock PIN'),
+          title: Text(
+            _lockConfig == null ? 'Enable App Lock PIN' : 'Change App Lock PIN',
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -195,12 +205,18 @@ class _SettingsTabState extends State<SettingsTab> {
               ),
               if (error.isNotEmpty) ...[
                 const SizedBox(height: 10),
-                Text(error, style: TextStyle(color: ctx.palette.danger, fontSize: 12.5)),
+                Text(
+                  error,
+                  style: TextStyle(color: ctx.palette.danger, fontSize: 12.5),
+                ),
               ],
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
             FilledButton(
               onPressed: () async {
                 final pin = pinCtrl.text.trim();
@@ -233,7 +249,9 @@ class _SettingsTabState extends State<SettingsTab> {
       await _refreshSecurityState();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('App Lock PIN saved securely on device.')),
+          const SnackBar(
+            content: Text('App Lock PIN saved securely on device.'),
+          ),
         );
       }
     }
@@ -256,7 +274,11 @@ class _SettingsTabState extends State<SettingsTab> {
     } on FormatException catch (e) {
       if (mounted) setState(() => _updateStatusMsg = e.message);
     } catch (_) {
-      if (mounted) setState(() => _updateStatusMsg = 'Check failed. Try again when online.');
+      if (mounted) {
+        setState(
+          () => _updateStatusMsg = 'Check failed. Try again when online.',
+        );
+      }
     } finally {
       if (mounted) setState(() => _checkingUpdates = false);
     }
@@ -272,21 +294,30 @@ class _SettingsTabState extends State<SettingsTab> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Privacy & Data Safety', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const Text(
+              'Privacy & Data Safety',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
             const SizedBox(height: 12),
             Text(
               '• Client contacts, deals, notes, and payment records belong strictly to your authenticated workspace.\n'
               '• Local data stays stored on-device via SQLite; App Lock PIN hashes and session credentials use OS-protected secure storage.\n'
               '• Automatic OS cloud backup (allowBackup) is disabled to protect customer PII.\n'
               '• You may export a full JSON/CSV backup or permanently delete your account and cloud workspace at any time from Settings.',
-              style: TextStyle(fontSize: 13.5, height: 1.5, color: ctx.palette.muted),
+              style: TextStyle(
+                fontSize: 13.5,
+                height: 1.5,
+                color: ctx.palette.muted,
+              ),
             ),
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton(
                 onPressed: () {
-                  final url = ContactUtils.secureHttpsUrl(AppConfig.privacyPolicyUrl);
+                  final url = ContactUtils.secureHttpsUrl(
+                    AppConfig.privacyPolicyUrl,
+                  );
                   if (url != null) {
                     launchExternalSafely(ctx, Uri.parse(url));
                   }
@@ -314,8 +345,8 @@ class _SettingsTabState extends State<SettingsTab> {
               widget.controller.localMode
                   ? 'This permanently wipes all local clients, deals, and payment records on this device.'
                   : widget.controller.backendKind.name == 'harvaShared'
-                      ? 'This wipes cached local data on this phone and signs you out. Shared workspace cloud data remains untouched.'
-                      : 'This permanently deletes your cloud workspace, clients, deals, payment history, and account.',
+                  ? 'This wipes cached local data on this phone and signs you out. Shared workspace cloud data remains untouched.'
+                  : 'This permanently deletes your cloud workspace, clients, deals, payment history, and account.',
             ),
             const SizedBox(height: 12),
             TextField(
@@ -327,7 +358,10 @@ class _SettingsTabState extends State<SettingsTab> {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: ctx.palette.danger),
             onPressed: () {
@@ -360,377 +394,537 @@ class _SettingsTabState extends State<SettingsTab> {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: isWide ? 960 : double.infinity),
         child: ListView(
-          padding: EdgeInsets.fromLTRB(isWide ? 24 : 16, 12, isWide ? 24 : 16, 36),
+          padding: EdgeInsets.fromLTRB(
+            isWide ? 24 : 16,
+            12,
+            isWide ? 24 : 16,
+            36,
+          ),
           children: [
-        const Text('Settings', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 2),
-        Text(
-          c.localMode ? 'Local Offline Workspace' : c.userEmail,
-          style: TextStyle(fontSize: 13, color: p.muted),
-        ),
-        const SizedBox(height: 14),
+            const Text(
+              'Settings',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              c.localMode ? 'Local Offline Workspace' : c.userEmail,
+              style: TextStyle(fontSize: 13, color: p.muted),
+            ),
+            const SizedBox(height: 14),
 
-        // 1. Company Setup
-        _SectionCard(
-          title: 'COMPANY SETUP',
-          child: Column(
-            children: [
-              TextField(
-                controller: _companyCtrl,
-                onChanged: (_) => setState(() => _dirty = true),
-                decoration: const InputDecoration(
-                  labelText: 'Company / Business Name',
-                  hintText: 'Displays in top-left header & PDFs',
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
+            // 1. Company Setup
+            _SectionCard(
+              title: 'COMPANY SETUP',
+              child: Column(
                 children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _phoneCtrl,
-                      keyboardType: TextInputType.phone,
-                      onChanged: (_) => setState(() => _dirty = true),
-                      decoration: const InputDecoration(labelText: 'Business Phone'),
+                  TextField(
+                    controller: _companyCtrl,
+                    onChanged: (_) => setState(() => _dirty = true),
+                    decoration: const InputDecoration(
+                      labelText: 'Company / Business Name',
+                      hintText: 'Displays in top-left header & PDFs',
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextField(
-                      controller: _gstinCtrl,
-                      textCapitalization: TextCapitalization.characters,
-                      onChanged: (_) => setState(() => _dirty = true),
-                      decoration: const InputDecoration(labelText: 'GSTIN (Optional)'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _addressCtrl,
-                maxLines: 2,
-                onChanged: (_) => setState(() => _dirty = true),
-                decoration: const InputDecoration(labelText: 'Business Address'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _bankCtrl,
-                maxLines: 2,
-                onChanged: (_) => setState(() => _dirty = true),
-                decoration: const InputDecoration(
-                  labelText: 'Bank / UPI Payment Details',
-                  hintText: 'Printed cleanly on statement PDF footer',
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: (!_dirty || _savingProfile) ? null : _saveCompanyProfile,
-                  child: Text(_savingProfile ? 'Saving...' : (_dirty ? 'Save Company Profile' : 'Saved')),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        // 2. Appearance
-        _SectionCard(
-          title: 'APPEARANCE',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<String>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: 'system', label: Text('Auto'), icon: Icon(Icons.brightness_auto_outlined, size: 17)),
-                    ButtonSegment(value: 'light', label: Text('Light'), icon: Icon(Icons.light_mode_outlined, size: 17)),
-                    ButtonSegment(value: 'dark', label: Text('Dark'), icon: Icon(Icons.dark_mode_outlined, size: 17)),
-                  ],
-                  selected: {prefs.themeMode},
-                  onSelectionChanged: (sel) {
-                    c.updatePreferences(prefs.copyWith(themeMode: sel.first));
-                  },
-                ),
-              ),
-              const SizedBox(height: 8),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Compact Rows', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
-                subtitle: Text('Fit more deals on screen with tighter padding', style: TextStyle(fontSize: 12, color: p.muted)),
-                value: prefs.compactMode,
-                onChanged: (v) => c.updatePreferences(prefs.copyWith(compactMode: v)),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        // 3. 3x Daily Notification Schedule
-        _SectionCard(
-          title: '3X DAILY FOLLOW-UP ALERTS',
-          child: Column(
-            children: [
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Enable Smart Notifications', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
-                subtitle: Text('Auto-clears deals once Marked Done, Rescheduled, or Closed', style: TextStyle(fontSize: 12, color: p.muted)),
-                value: sched.enabled,
-                onChanged: (v) => _updateSchedule(sched.copyWith(enabled: v)),
-              ),
-              if (sched.enabled) ...[
-                const Divider(height: 16),
-                _SlotRow(
-                  label: 'Morning Digest',
-                  enabled: sched.morningEnabled,
-                  time: sched.morningTime,
-                  onToggle: (v) => _updateSchedule(sched.copyWith(morningEnabled: v)),
-                  onPickTime: () => _pickScheduleTime(
-                    sched.morningTime,
-                    (t) => _updateSchedule(sched.copyWith(morningTime: t)),
-                  ),
-                ),
-                _SlotRow(
-                  label: 'Afternoon Digest',
-                  enabled: sched.afternoonEnabled,
-                  time: sched.afternoonTime,
-                  onToggle: (v) => _updateSchedule(sched.copyWith(afternoonEnabled: v)),
-                  onPickTime: () => _pickScheduleTime(
-                    sched.afternoonTime,
-                    (t) => _updateSchedule(sched.copyWith(afternoonTime: t)),
-                  ),
-                ),
-                _SlotRow(
-                  label: 'Evening Wrap-Up',
-                  enabled: sched.eveningEnabled,
-                  time: sched.eveningTime,
-                  onToggle: (v) => _updateSchedule(sched.copyWith(eveningEnabled: v)),
-                  onPickTime: () => _pickScheduleTime(
-                    sched.eveningTime,
-                    (t) => _updateSchedule(sched.copyWith(eveningTime: t)),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: _sendTestNotification,
-                  icon: const Icon(Icons.notifications_active_outlined, size: 18),
-                  label: const Text('Send Test Notification'),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        // 4. Security & Data
-        _SectionCard(
-          title: 'SECURITY & DATA SAFETY',
-          child: Column(
-            children: [
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.lock_outline_rounded),
-                title: const Text('App Lock PIN', style: TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text(_lockConfig == null ? 'Off' : 'Protected (${_lockConfig!.timeoutMinutes == 0 ? 'Immediate' : '${_lockConfig!.timeoutMinutes}m timeout'})'),
-                trailing: TextButton(
-                  onPressed: _showSetPinDialog,
-                  child: Text(_lockConfig == null ? 'Enable' : 'Change'),
-                ),
-              ),
-              if (_lockConfig != null) ...[
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
+                  const SizedBox(height: 10),
+                  Row(
                     children: [
-                      const Text('Lock timeout:', style: TextStyle(fontSize: 13)),
-                      const Spacer(),
-                      DropdownButton<int>(
-                        value: _lockConfig!.timeoutMinutes,
-                        underline: const SizedBox.shrink(),
-                        items: const [
-                          DropdownMenuItem(value: 0, child: Text('Immediate')),
-                          DropdownMenuItem(value: 5, child: Text('After 5 min')),
-                          DropdownMenuItem(value: 15, child: Text('After 15 min')),
-                        ],
-                        onChanged: (val) async {
-                          if (val == null) return;
-                          await c.appLock.updateOptions(accountId: c.userId, timeoutMinutes: val);
-                          await _refreshSecurityState();
-                        },
+                      Expanded(
+                        child: TextField(
+                          controller: _phoneCtrl,
+                          keyboardType: TextInputType.phone,
+                          onChanged: (_) => setState(() => _dirty = true),
+                          decoration: const InputDecoration(
+                            labelText: 'Business Phone',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextField(
+                          controller: _gstinCtrl,
+                          textCapitalization: TextCapitalization.characters,
+                          onChanged: (_) => setState(() => _dirty = true),
+                          decoration: const InputDecoration(
+                            labelText: 'GSTIN (Optional)',
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                ),
-                if (_bioSupported)
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Biometric Unlock (Fingerprint / Face)'),
-                    value: _lockConfig!.biometricEnabled,
-                    onChanged: (val) async {
-                      await c.appLock.updateOptions(accountId: c.userId, biometricEnabled: val);
-                      await _refreshSecurityState();
-                    },
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _addressCtrl,
+                    maxLines: 2,
+                    onChanged: (_) => setState(() => _dirty = true),
+                    decoration: const InputDecoration(
+                      labelText: 'Business Address',
+                    ),
                   ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () async {
-                      await c.appLock.disable(c.userId);
-                      await _refreshSecurityState();
-                    },
-                    child: Text('Disable PIN Lock', style: TextStyle(color: p.danger)),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _bankCtrl,
+                    maxLines: 2,
+                    onChanged: (_) => setState(() => _dirty = true),
+                    decoration: const InputDecoration(
+                      labelText: 'Bank / UPI Payment Details',
+                      hintText: 'Printed cleanly on statement PDF footer',
+                    ),
                   ),
-                ),
-              ],
-              const Divider(height: 16),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.delete_outline_rounded),
-                title: const Text('30-Day Trash Bin', style: TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: const Text('Restore accidentally removed clients & deals'),
-                trailing: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: p.surfaceSoft,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text('${c.trashCount}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                ),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => TrashScreen(controller: c)),
-                ),
-              ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.privacy_tip_outlined),
-                title: const Text('Privacy Policy & Data Safety', style: TextStyle(fontWeight: FontWeight.w600)),
-                onTap: _showPrivacyPolicySheet,
-              ),
-              if (!c.localMode && c.userEmail.contains('@'))
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.password_outlined),
-                  title: const Text('Reset Password via Email', style: TextStyle(fontWeight: FontWeight.w600)),
-                  onTap: () async {
-                    try {
-                      await c.sendPasswordReset(c.userEmail);
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Reset link sent to ${c.userEmail}')),
-                        );
-                      }
-                    } catch (e) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(ContactUtils.friendlyError(e))),
-                        );
-                      }
-                    }
-                  },
-                ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.logout_rounded, color: p.text),
-                title: Text(c.localMode ? 'Switch Account / Exit Offline Mode' : 'Sign Out'),
-                onTap: () => c.signOut(),
-              ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.delete_forever_outlined, color: p.danger),
-                title: Text('Delete Account & Wipe Data', style: TextStyle(color: p.danger, fontWeight: FontWeight.w600)),
-                onTap: _confirmDeleteAccount,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        // 5. Windows Desktop Preferences (Windows only)
-        if (!kIsWeb && Platform.isWindows) ...[
-          _SectionCard(
-            title: 'WINDOWS DESKTOP',
-            child: Column(
-              children: [
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Minimize to System Tray on Close', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
-                  subtitle: Text('Keep live sync & follow-up reminders running in the background', style: TextStyle(fontSize: 12, color: p.muted)),
-                  value: DesktopShellService.instance.minimizeToTray,
-                  onChanged: (v) async {
-                    await DesktopShellService.instance.setMinimizeToTray(v);
-                    if (mounted) setState(() {});
-                  },
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => DesktopShellService.instance.openDataFolder(),
-                        icon: const Icon(Icons.folder_open_rounded, size: 18),
-                        label: const Text('Open Local Data Folder'),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: (!_dirty || _savingProfile)
+                          ? null
+                          : _saveCompanyProfile,
+                      child: Text(
+                        _savingProfile
+                            ? 'Saving...'
+                            : (_dirty ? 'Save Company Profile' : 'Saved'),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => DesktopShellService.instance.quitCleanly(),
-                        icon: Icon(Icons.exit_to_app_rounded, size: 18, color: p.danger),
-                        label: Text('Quit App', style: TextStyle(color: p.danger)),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-        ],
-
-        // 6. App Updates
-        _SectionCard(
-          title: 'APP VERSION & UPDATES',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    'CRM TOOL v${AppConfig.appVersion}',
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
-                  ),
-                  const Spacer(),
-                  OutlinedButton(
-                    onPressed: _checkingUpdates ? null : _checkUpdates,
-                    child: Text(_checkingUpdates ? 'Checking...' : 'Check Updates'),
                   ),
                 ],
               ),
-              if (_updateStatusMsg.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Text(_updateStatusMsg, style: TextStyle(fontSize: 12.5, color: p.muted)),
-              ],
-              if (upd != null && upd.updateAvailable && upd.actionUrl.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                FilledButton.icon(
-                  onPressed: () => showUpdateInstallDialog(
-                    context: context,
-                    updater: c.updater,
-                    update: upd,
+            ),
+            const SizedBox(height: 14),
+
+            // 2. Appearance
+            _SectionCard(
+              title: 'APPEARANCE',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<String>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(
+                          value: 'system',
+                          label: Text('Auto'),
+                          icon: Icon(Icons.brightness_auto_outlined, size: 17),
+                        ),
+                        ButtonSegment(
+                          value: 'light',
+                          label: Text('Light'),
+                          icon: Icon(Icons.light_mode_outlined, size: 17),
+                        ),
+                        ButtonSegment(
+                          value: 'dark',
+                          label: Text('Dark'),
+                          icon: Icon(Icons.dark_mode_outlined, size: 17),
+                        ),
+                      ],
+                      selected: {prefs.themeMode},
+                      onSelectionChanged: (sel) {
+                        c.updatePreferences(
+                          prefs.copyWith(themeMode: sel.first),
+                        );
+                      },
+                    ),
                   ),
-                  icon: const Icon(Icons.system_update_rounded, size: 18),
-                  label: Text('${upd.actionLabel} (v${upd.latestVersion})'),
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(
+                      'Compact Rows',
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    subtitle: Text(
+                      'Fit more deals on screen with tighter padding',
+                      style: TextStyle(fontSize: 12, color: p.muted),
+                    ),
+                    value: prefs.compactMode,
+                    onChanged: (v) =>
+                        c.updatePreferences(prefs.copyWith(compactMode: v)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // 3. 3x Daily Notification Schedule
+            _SectionCard(
+              title: '3X DAILY FOLLOW-UP ALERTS',
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(
+                      'Enable Smart Notifications',
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    subtitle: Text(
+                      'Auto-clears deals once Marked Done, Rescheduled, or Closed',
+                      style: TextStyle(fontSize: 12, color: p.muted),
+                    ),
+                    value: sched.enabled,
+                    onChanged: (v) =>
+                        _updateSchedule(sched.copyWith(enabled: v)),
+                  ),
+                  if (sched.enabled) ...[
+                    const Divider(height: 16),
+                    _SlotRow(
+                      label: 'Morning Digest',
+                      enabled: sched.morningEnabled,
+                      time: sched.morningTime,
+                      onToggle: (v) =>
+                          _updateSchedule(sched.copyWith(morningEnabled: v)),
+                      onPickTime: () => _pickScheduleTime(
+                        sched.morningTime,
+                        (t) => _updateSchedule(sched.copyWith(morningTime: t)),
+                      ),
+                    ),
+                    _SlotRow(
+                      label: 'Afternoon Digest',
+                      enabled: sched.afternoonEnabled,
+                      time: sched.afternoonTime,
+                      onToggle: (v) =>
+                          _updateSchedule(sched.copyWith(afternoonEnabled: v)),
+                      onPickTime: () => _pickScheduleTime(
+                        sched.afternoonTime,
+                        (t) =>
+                            _updateSchedule(sched.copyWith(afternoonTime: t)),
+                      ),
+                    ),
+                    _SlotRow(
+                      label: 'Evening Wrap-Up',
+                      enabled: sched.eveningEnabled,
+                      time: sched.eveningTime,
+                      onToggle: (v) =>
+                          _updateSchedule(sched.copyWith(eveningEnabled: v)),
+                      onPickTime: () => _pickScheduleTime(
+                        sched.eveningTime,
+                        (t) => _updateSchedule(sched.copyWith(eveningTime: t)),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _sendTestNotification,
+                      icon: const Icon(
+                        Icons.notifications_active_outlined,
+                        size: 18,
+                      ),
+                      label: const Text('Send Test Notification'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // 4. Security & Data
+            _SectionCard(
+              title: 'SECURITY & DATA SAFETY',
+              child: Column(
+                children: [
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.lock_outline_rounded),
+                    title: const Text(
+                      'App Lock PIN',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      _lockConfig == null
+                          ? 'Off'
+                          : 'Protected (${_lockConfig!.timeoutMinutes == 0 ? 'Immediate' : '${_lockConfig!.timeoutMinutes}m timeout'})',
+                    ),
+                    trailing: TextButton(
+                      onPressed: _showSetPinDialog,
+                      child: Text(_lockConfig == null ? 'Enable' : 'Change'),
+                    ),
+                  ),
+                  if (_lockConfig != null) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        children: [
+                          const Text(
+                            'Lock timeout:',
+                            style: TextStyle(fontSize: 13),
+                          ),
+                          const Spacer(),
+                          DropdownButton<int>(
+                            value: _lockConfig!.timeoutMinutes,
+                            underline: const SizedBox.shrink(),
+                            items: const [
+                              DropdownMenuItem(
+                                value: 0,
+                                child: Text('Immediate'),
+                              ),
+                              DropdownMenuItem(
+                                value: 5,
+                                child: Text('After 5 min'),
+                              ),
+                              DropdownMenuItem(
+                                value: 15,
+                                child: Text('After 15 min'),
+                              ),
+                            ],
+                            onChanged: (val) async {
+                              if (val == null) return;
+                              await c.appLock.updateOptions(
+                                accountId: c.userId,
+                                timeoutMinutes: val,
+                              );
+                              await _refreshSecurityState();
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (_bioSupported)
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text(
+                          'Biometric Unlock (Fingerprint / Face)',
+                        ),
+                        value: _lockConfig!.biometricEnabled,
+                        onChanged: (val) async {
+                          await c.appLock.updateOptions(
+                            accountId: c.userId,
+                            biometricEnabled: val,
+                          );
+                          await _refreshSecurityState();
+                        },
+                      ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () async {
+                          await c.appLock.disable(c.userId);
+                          await _refreshSecurityState();
+                        },
+                        child: Text(
+                          'Disable PIN Lock',
+                          style: TextStyle(color: p.danger),
+                        ),
+                      ),
+                    ),
+                  ],
+                  const Divider(height: 16),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.delete_outline_rounded),
+                    title: const Text(
+                      '30-Day Trash Bin',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text(
+                      'Restore accidentally removed clients & deals',
+                    ),
+                    trailing: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: p.surfaceSoft,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '${c.trashCount}',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => TrashScreen(controller: c),
+                      ),
+                    ),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.privacy_tip_outlined),
+                    title: const Text(
+                      'Privacy Policy & Data Safety',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    onTap: _showPrivacyPolicySheet,
+                  ),
+                  if (!c.localMode && c.userEmail.contains('@'))
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.password_outlined),
+                      title: const Text(
+                        'Reset Password via Email',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      onTap: () async {
+                        try {
+                          await c.sendPasswordReset(c.userEmail);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Reset link sent to ${c.userEmail}',
+                                ),
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(ContactUtils.friendlyError(e)),
+                              ),
+                            );
+                          }
+                        }
+                      },
+                    ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.logout_rounded, color: p.text),
+                    title: Text(
+                      c.localMode
+                          ? 'Switch Account / Exit Offline Mode'
+                          : 'Sign Out',
+                    ),
+                    onTap: () => c.signOut(),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      Icons.delete_forever_outlined,
+                      color: p.danger,
+                    ),
+                    title: Text(
+                      'Delete Account & Wipe Data',
+                      style: TextStyle(
+                        color: p.danger,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    onTap: _confirmDeleteAccount,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // 5. Windows Desktop Preferences (Windows only)
+            if (!kIsWeb && Platform.isWindows) ...[
+              _SectionCard(
+                title: 'WINDOWS DESKTOP',
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'Minimize to System Tray on Close',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        'Keep live sync & follow-up reminders running in the background',
+                        style: TextStyle(fontSize: 12, color: p.muted),
+                      ),
+                      value: DesktopShellService.instance.minimizeToTray,
+                      onChanged: (v) async {
+                        await DesktopShellService.instance.setMinimizeToTray(v);
+                        if (mounted) setState(() {});
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () =>
+                                DesktopShellService.instance.openDataFolder(),
+                            icon: const Icon(
+                              Icons.folder_open_rounded,
+                              size: 18,
+                            ),
+                            label: const Text('Open Local Data Folder'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () =>
+                                DesktopShellService.instance.quitCleanly(),
+                            icon: Icon(
+                              Icons.exit_to_app_rounded,
+                              size: 18,
+                              color: p.danger,
+                            ),
+                            label: Text(
+                              'Quit App',
+                              style: TextStyle(color: p.danger),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              ],
+              ),
+              const SizedBox(height: 14),
             ],
-          ),
-        ),
+
+            // 6. App Updates
+            _SectionCard(
+              title: 'APP VERSION & UPDATES',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        'CRM TOOL v${AppConfig.appVersion}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14.5,
+                        ),
+                      ),
+                      const Spacer(),
+                      OutlinedButton(
+                        onPressed: _checkingUpdates ? null : _checkUpdates,
+                        child: Text(
+                          _checkingUpdates ? 'Checking...' : 'Check Updates',
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_updateStatusMsg.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      _updateStatusMsg,
+                      style: TextStyle(fontSize: 12.5, color: p.muted),
+                    ),
+                  ],
+                  if (upd != null &&
+                      upd.updateAvailable &&
+                      upd.actionUrl.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    FilledButton.icon(
+                      onPressed: () => showUpdateInstallDialog(
+                        context: context,
+                        updater: c.updater,
+                        update: upd,
+                      ),
+                      icon: const Icon(Icons.system_update_rounded, size: 18),
+                      label: Text('${upd.actionLabel} (v${upd.latestVersion})'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -789,7 +983,12 @@ class _SlotRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600))),
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
         TextButton(
           onPressed: enabled ? onPickTime : null,
           child: Text(AppDateUtils.formatTime12(time)),

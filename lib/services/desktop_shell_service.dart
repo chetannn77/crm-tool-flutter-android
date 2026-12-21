@@ -52,16 +52,19 @@ class WindowPrefs {
   }
 
   Map<String, dynamic> toJson() => {
-        'width': width,
-        'height': height,
-        if (x != null) 'x': x,
-        if (y != null) 'y': y,
-        'maximized': maximized,
-        'minimizeToTray': minimizeToTray,
-      };
+    'width': width,
+    'height': height,
+    if (x != null) 'x': x,
+    if (y != null) 'y': y,
+    'maximized': maximized,
+    'minimizeToTray': minimizeToTray,
+  };
 
   static WindowPrefs fromJson(Map<String, dynamic> map) {
-    final w = ((map['width'] as num?)?.toDouble() ?? 1280).clamp(1100.0, 4096.0);
+    final w = ((map['width'] as num?)?.toDouble() ?? 1280).clamp(
+      1100.0,
+      4096.0,
+    );
     final h = ((map['height'] as num?)?.toDouble() ?? 780).clamp(700.0, 2560.0);
     return WindowPrefs(
       width: w,
@@ -170,7 +173,8 @@ class DesktopShellService with WindowListener, TrayListener {
             final primary = await screenRetriever.getPrimaryDisplay();
             final visible = primary.visibleSize ?? primary.size;
             final validX = _prefs.x! >= -200 && _prefs.x! < visible.width - 100;
-            final validY = _prefs.y! >= -100 && _prefs.y! < visible.height - 100;
+            final validY =
+                _prefs.y! >= -100 && _prefs.y! < visible.height - 100;
             if (validX && validY) {
               await windowManager.setPosition(Offset(_prefs.x!, _prefs.y!));
             }
@@ -337,7 +341,12 @@ class DesktopShellService with WindowListener, TrayListener {
     // 2. Scheduled 3x daily digest slots.
     final slots = <(String, bool, String, String)>[
       ('morning', sched.morningEnabled, sched.morningTime, 'Morning Digest'),
-      ('afternoon', sched.afternoonEnabled, sched.afternoonTime, 'Afternoon Digest'),
+      (
+        'afternoon',
+        sched.afternoonEnabled,
+        sched.afternoonTime,
+        'Afternoon Digest',
+      ),
       ('evening', sched.eveningEnabled, sched.eveningTime, 'Evening Wrap-Up'),
     ];
     for (final slot in slots) {
@@ -375,7 +384,8 @@ class DesktopShellService with WindowListener, TrayListener {
           NotificationService.instance.showImmediateReminder(
             id: 999,
             title: 'CRM TOOL is running in the tray',
-            body: 'Follow-up reminders & live sync stay active. Right-click the tray icon to Quit.',
+            body:
+                'Follow-up reminders & live sync stay active. Right-click the tray icon to Quit.',
           ),
         );
       }

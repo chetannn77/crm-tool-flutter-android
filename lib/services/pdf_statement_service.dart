@@ -47,12 +47,16 @@ class PdfStatementService {
   }) async {
     final doc = pw.Document();
     final company = _safe(profile.displayName);
-    final dateLabel = AppDateUtils.formatDate(AppDateUtils.dateKey(generatedAt));
+    final dateLabel = AppDateUtils.formatDate(
+      AppDateUtils.dateKey(generatedAt),
+    );
 
     final contactLines = <String>[
-      if (profile.businessPhone.trim().isNotEmpty) 'Phone: ${profile.businessPhone.trim()}',
+      if (profile.businessPhone.trim().isNotEmpty)
+        'Phone: ${profile.businessPhone.trim()}',
       if (profile.gstin.trim().isNotEmpty) 'GSTIN: ${profile.gstin.trim()}',
-      if (profile.businessAddress.trim().isNotEmpty) profile.businessAddress.trim(),
+      if (profile.businessAddress.trim().isNotEmpty)
+        profile.businessAddress.trim(),
     ];
 
     doc.addPage(
@@ -102,7 +106,10 @@ class PdfStatementService {
                         padding: const pw.EdgeInsets.only(top: 2),
                         child: pw.Text(
                           _safe(lineText),
-                          style: const pw.TextStyle(color: _muted, fontSize: 8.5),
+                          style: const pw.TextStyle(
+                            color: _muted,
+                            fontSize: 8.5,
+                          ),
                         ),
                       ),
                     ),
@@ -139,13 +146,34 @@ class PdfStatementService {
           pw.SizedBox(height: 16),
           pw.Row(
             children: [
-              pw.Expanded(child: _summaryBox('OPENING BALANCE', _pdfCurrency(report.openingBalancePaise))),
+              pw.Expanded(
+                child: _summaryBox(
+                  'OPENING BALANCE',
+                  _pdfCurrency(report.openingBalancePaise),
+                ),
+              ),
               pw.SizedBox(width: 7),
-              pw.Expanded(child: _summaryBox('BILLED / CONFIRMED', _pdfCurrency(report.billedPaise))),
+              pw.Expanded(
+                child: _summaryBox(
+                  'BILLED / CONFIRMED',
+                  _pdfCurrency(report.billedPaise),
+                ),
+              ),
               pw.SizedBox(width: 7),
-              pw.Expanded(child: _summaryBox('RECEIVED', _pdfCurrency(report.receivedPaise))),
+              pw.Expanded(
+                child: _summaryBox(
+                  'RECEIVED',
+                  _pdfCurrency(report.receivedPaise),
+                ),
+              ),
               pw.SizedBox(width: 7),
-              pw.Expanded(child: _summaryBox('CLOSING BALANCE', _pdfCurrency(report.closingBalancePaise), emphasis: true)),
+              pw.Expanded(
+                child: _summaryBox(
+                  'CLOSING BALANCE',
+                  _pdfCurrency(report.closingBalancePaise),
+                  emphasis: true,
+                ),
+              ),
             ],
           ),
           pw.SizedBox(height: 8),
@@ -157,7 +185,11 @@ class PdfStatementService {
           pw.SizedBox(height: 14),
           pw.Text(
             'Client & Deal Ledger',
-            style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: _ink),
+            style: pw.TextStyle(
+              fontSize: 12,
+              fontWeight: pw.FontWeight.bold,
+              color: _ink,
+            ),
           ),
           pw.SizedBox(height: 7),
           _ledgerTable(report),
@@ -165,10 +197,17 @@ class PdfStatementService {
             pw.SizedBox(height: 14),
             pw.Text(
               'Bank / UPI Remittance Details',
-              style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: _ink),
+              style: pw.TextStyle(
+                fontSize: 9.5,
+                fontWeight: pw.FontWeight.bold,
+                color: _ink,
+              ),
             ),
             pw.SizedBox(height: 3),
-            pw.Text(_safe(profile.bankUpiDetails.trim()), style: const pw.TextStyle(fontSize: 8.5, color: _muted)),
+            pw.Text(
+              _safe(profile.bankUpiDetails.trim()),
+              style: const pw.TextStyle(fontSize: 8.5, color: _muted),
+            ),
           ],
         ],
       ),
@@ -177,7 +216,11 @@ class PdfStatementService {
     return doc.save();
   }
 
-  static pw.Widget _summaryBox(String label, String value, {bool emphasis = false}) {
+  static pw.Widget _summaryBox(
+    String label,
+    String value, {
+    bool emphasis = false,
+  }) {
     return pw.Container(
       padding: const pw.EdgeInsets.all(8),
       decoration: pw.BoxDecoration(
@@ -211,7 +254,14 @@ class PdfStatementService {
   }
 
   static pw.Widget _ledgerTable(StatementReport report) {
-    final headers = ['Client & Work', 'Stage', 'Mode', 'Billed (INR)', 'Received (INR)', 'Balance (INR)'];
+    final headers = [
+      'Client & Work',
+      'Stage',
+      'Mode',
+      'Billed (INR)',
+      'Received (INR)',
+      'Balance (INR)',
+    ];
 
     final rows = <pw.TableRow>[
       pw.TableRow(
@@ -219,7 +269,10 @@ class PdfStatementService {
         children: [
           for (var i = 0; i < headers.length; i++)
             pw.Padding(
-              padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+              padding: const pw.EdgeInsets.symmetric(
+                horizontal: 6,
+                vertical: 7,
+              ),
               child: pw.Text(
                 headers[i],
                 textAlign: i >= 3 ? pw.TextAlign.right : pw.TextAlign.left,
@@ -257,17 +310,32 @@ class PdfStatementService {
           pw.TableRow(
             decoration: pw.BoxDecoration(
               color: bg,
-              border: const pw.Border(bottom: pw.BorderSide(color: _line, width: 0.4)),
+              border: const pw.Border(
+                bottom: pw.BorderSide(color: _line, width: 0.4),
+              ),
             ),
             children: [
               pw.Padding(
-                padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                padding: const pw.EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 6,
+                ),
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Text(_safe(r.clientName), style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: _ink)),
+                    pw.Text(
+                      _safe(r.clientName),
+                      style: pw.TextStyle(
+                        fontSize: 8.5,
+                        fontWeight: pw.FontWeight.bold,
+                        color: _ink,
+                      ),
+                    ),
                     pw.SizedBox(height: 1),
-                    pw.Text(_safe(r.workTitle), style: const pw.TextStyle(fontSize: 7.5, color: _muted)),
+                    pw.Text(
+                      _safe(r.workTitle),
+                      style: const pw.TextStyle(fontSize: 7.5, color: _muted),
+                    ),
                   ],
                 ),
               ),
@@ -275,7 +343,11 @@ class PdfStatementService {
               _cell(_safe(r.modesSummary), color: _muted),
               _cell(MoneyFormat.formatLedger(r.billedPaise), right: true),
               _cell(MoneyFormat.formatLedger(r.receivedPaise), right: true),
-              _cell(MoneyFormat.formatLedger(r.balancePaise), right: true, bold: true),
+              _cell(
+                MoneyFormat.formatLedger(r.balancePaise),
+                right: true,
+                bold: true,
+              ),
             ],
           ),
         );
@@ -288,9 +360,21 @@ class PdfStatementService {
             _cell('STATEMENT TOTALS', bold: true),
             _cell(''),
             _cell(''),
-            _cell(MoneyFormat.formatLedger(report.billedPaise), right: true, bold: true),
-            _cell(MoneyFormat.formatLedger(report.receivedPaise), right: true, bold: true),
-            _cell(MoneyFormat.formatLedger(report.closingBalancePaise), right: true, bold: true),
+            _cell(
+              MoneyFormat.formatLedger(report.billedPaise),
+              right: true,
+              bold: true,
+            ),
+            _cell(
+              MoneyFormat.formatLedger(report.receivedPaise),
+              right: true,
+              bold: true,
+            ),
+            _cell(
+              MoneyFormat.formatLedger(report.closingBalancePaise),
+              right: true,
+              bold: true,
+            ),
           ],
         ),
       );
@@ -344,38 +428,86 @@ class PdfStatementService {
         build: (context) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
-            pw.Text(company, style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: _ink)),
+            pw.Text(
+              company,
+              style: pw.TextStyle(
+                fontSize: 22,
+                fontWeight: pw.FontWeight.bold,
+                color: _ink,
+              ),
+            ),
             if (profile.businessPhone.trim().isNotEmpty)
-              pw.Text(_safe(profile.businessPhone.trim()), style: const pw.TextStyle(color: _muted, fontSize: 10)),
+              pw.Text(
+                _safe(profile.businessPhone.trim()),
+                style: const pw.TextStyle(color: _muted, fontSize: 10),
+              ),
             if (profile.businessAddress.trim().isNotEmpty)
-              pw.Text(_safe(profile.businessAddress.trim()), style: const pw.TextStyle(color: _muted, fontSize: 10)),
+              pw.Text(
+                _safe(profile.businessAddress.trim()),
+                style: const pw.TextStyle(color: _muted, fontSize: 10),
+              ),
             if (profile.gstin.trim().isNotEmpty)
-              pw.Text('GSTIN: ${_safe(profile.gstin.trim())}', style: const pw.TextStyle(color: _muted, fontSize: 10)),
+              pw.Text(
+                'GSTIN: ${_safe(profile.gstin.trim())}',
+                style: const pw.TextStyle(color: _muted, fontSize: 10),
+              ),
             pw.SizedBox(height: 18),
-            pw.Text('Payment Receipt', style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold, color: _accent)),
+            pw.Text(
+              'Payment Receipt',
+              style: pw.TextStyle(
+                fontSize: 16,
+                fontWeight: pw.FontWeight.bold,
+                color: _accent,
+              ),
+            ),
             pw.Divider(color: _line),
             pw.SizedBox(height: 8),
             _receiptRow('Receipt Number', _safe(payment.receiptNumber)),
-            _receiptRow('Payment Date', AppDateUtils.formatDate(payment.paymentDate)),
+            _receiptRow(
+              'Payment Date',
+              AppDateUtils.formatDate(payment.paymentDate),
+            ),
             _receiptRow('Received From', _safe(client?.name ?? 'Client')),
             _receiptRow('Work / Deal', _safe(deal.workTitle)),
             _receiptRow('Payment Mode', _safe(payment.paymentMode)),
             if (payment.referenceNote.trim().isNotEmpty)
-              _receiptRow('Reference Note', _safe(payment.referenceNote.trim())),
+              _receiptRow(
+                'Reference Note',
+                _safe(payment.referenceNote.trim()),
+              ),
             pw.SizedBox(height: 10),
             pw.Container(
               padding: const pw.EdgeInsets.all(12),
-              decoration: pw.BoxDecoration(color: _boxFill, border: pw.Border.all(color: _line)),
+              decoration: pw.BoxDecoration(
+                color: _boxFill,
+                border: pw.Border.all(color: _line),
+              ),
               child: pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
-                  pw.Text('Amount Received', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: _ink)),
-                  pw.Text(_pdfCurrency(payment.amountPaise), style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: _ink)),
+                  pw.Text(
+                    'Amount Received',
+                    style: pw.TextStyle(
+                      fontWeight: pw.FontWeight.bold,
+                      color: _ink,
+                    ),
+                  ),
+                  pw.Text(
+                    _pdfCurrency(payment.amountPaise),
+                    style: pw.TextStyle(
+                      fontSize: 14,
+                      fontWeight: pw.FontWeight.bold,
+                      color: _ink,
+                    ),
+                  ),
                 ],
               ),
             ),
             pw.SizedBox(height: 18),
-            pw.Text('Thank you for your payment.', style: const pw.TextStyle(color: _muted, fontSize: 10)),
+            pw.Text(
+              'Thank you for your payment.',
+              style: const pw.TextStyle(color: _muted, fontSize: 10),
+            ),
           ],
         ),
       ),
@@ -390,7 +522,14 @@ class PdfStatementService {
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
           pw.Text(k, style: const pw.TextStyle(color: _muted, fontSize: 10)),
-          pw.Text(v, style: pw.TextStyle(color: _ink, fontSize: 10, fontWeight: pw.FontWeight.bold)),
+          pw.Text(
+            v,
+            style: pw.TextStyle(
+              color: _ink,
+              fontSize: 10,
+              fontWeight: pw.FontWeight.bold,
+            ),
+          ),
         ],
       ),
     );
@@ -423,7 +562,10 @@ class PdfStatementService {
     final file = File(p.join(dir.path, fileName));
     await file.writeAsBytes(bytes, flush: true);
     await SharePlus.instance.share(
-      ShareParams(files: [XFile(file.path, mimeType: 'application/pdf')], subject: subject),
+      ShareParams(
+        files: [XFile(file.path, mimeType: 'application/pdf')],
+        subject: subject,
+      ),
     );
     return file;
   }

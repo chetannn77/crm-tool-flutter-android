@@ -44,7 +44,8 @@ class _ReportsTabState extends State<ReportsTab> {
         return (
           start: AppDateUtils.dateKey(first),
           end: AppDateUtils.dateKey(last),
-          label: '${AppDateUtils.formatDate(AppDateUtils.dateKey(first))} – ${AppDateUtils.formatDate(AppDateUtils.dateKey(last))}',
+          label:
+              '${AppDateUtils.formatDate(AppDateUtils.dateKey(first))} – ${AppDateUtils.formatDate(AppDateUtils.dateKey(last))}',
         );
       case _StatementPreset.lastMonth:
         final first = DateTime(now.year, now.month - 1, 1);
@@ -52,7 +53,8 @@ class _ReportsTabState extends State<ReportsTab> {
         return (
           start: AppDateUtils.dateKey(first),
           end: AppDateUtils.dateKey(last),
-          label: '${AppDateUtils.formatDate(AppDateUtils.dateKey(first))} – ${AppDateUtils.formatDate(AppDateUtils.dateKey(last))}',
+          label:
+              '${AppDateUtils.formatDate(AppDateUtils.dateKey(first))} – ${AppDateUtils.formatDate(AppDateUtils.dateKey(last))}',
         );
       case _StatementPreset.financialYear:
         final fyStartYear = now.month >= 4 ? now.year : now.year - 1;
@@ -64,17 +66,16 @@ class _ReportsTabState extends State<ReportsTab> {
           label: 'FY $fyStartYear–${(fyStartYear + 1).toString().substring(2)}',
         );
       case _StatementPreset.custom:
-        final range = _customRange ??
-            DateTimeRange(
-              start: DateTime(now.year, now.month, 1),
-              end: now,
-            );
+        final range =
+            _customRange ??
+            DateTimeRange(start: DateTime(now.year, now.month, 1), end: now);
         final s = AppDateUtils.dateKey(range.start);
         final e = AppDateUtils.dateKey(range.end);
         return (
           start: s,
           end: e,
-          label: '${AppDateUtils.formatDate(s)} – ${AppDateUtils.formatDate(e)}',
+          label:
+              '${AppDateUtils.formatDate(s)} – ${AppDateUtils.formatDate(e)}',
         );
     }
   }
@@ -85,7 +86,8 @@ class _ReportsTabState extends State<ReportsTab> {
       context: context,
       firstDate: DateTime(now.year - 5),
       lastDate: DateTime(now.year + 1),
-      initialDateRange: _customRange ??
+      initialDateRange:
+          _customRange ??
           DateTimeRange(start: DateTime(now.year, now.month, 1), end: now),
     );
     if (picked != null && mounted) {
@@ -109,7 +111,8 @@ class _ReportsTabState extends State<ReportsTab> {
       final saved = await PdfStatementService.sharePdf(
         bytes: bytes,
         fileName: 'statement-$day.pdf',
-        subject: '${widget.controller.profile.displayName} Statement ($periodLabel)',
+        subject:
+            '${widget.controller.profile.displayName} Statement ($periodLabel)',
       );
       if (saved != null && mounted) {
         setState(() => _lastSavedPdf = saved);
@@ -119,9 +122,9 @@ class _ReportsTabState extends State<ReportsTab> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('PDF generation failed: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('PDF generation failed: $e')));
       }
     } finally {
       if (mounted) setState(() => _busyPdf = false);
@@ -147,9 +150,9 @@ class _ReportsTabState extends State<ReportsTab> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('CSV export failed: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('CSV export failed: $e')));
       }
     } finally {
       if (mounted) setState(() => _busyCsv = false);
@@ -170,9 +173,9 @@ class _ReportsTabState extends State<ReportsTab> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Backup export failed: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Backup export failed: $e')));
       }
     } finally {
       if (mounted) setState(() => _busyJson = false);
@@ -198,14 +201,16 @@ class _ReportsTabState extends State<ReportsTab> {
       final count = await widget.controller.importJsonSnapshot(raw);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Restored $count records cleanly from backup.')),
+          SnackBar(
+            content: Text('Restored $count records cleanly from backup.'),
+          ),
         );
       }
     } on FormatException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
       }
     } catch (e) {
       if (mounted) {
@@ -264,7 +269,11 @@ class _ReportsTabState extends State<ReportsTab> {
                         period.label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11.5, color: p.accent, fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: p.accent,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
@@ -275,7 +284,9 @@ class _ReportsTabState extends State<ReportsTab> {
                     Expanded(
                       child: _LedgerMetric(
                         label: 'Opening Balance',
-                        amount: MoneyFormat.formatInr(report.openingBalancePaise),
+                        amount: MoneyFormat.formatInr(
+                          report.openingBalancePaise,
+                        ),
                         color: p.text,
                       ),
                     ),
@@ -303,8 +314,12 @@ class _ReportsTabState extends State<ReportsTab> {
                     Expanded(
                       child: _LedgerMetric(
                         label: 'Closing Balance',
-                        amount: MoneyFormat.formatInr(report.closingBalancePaise),
-                        color: report.closingBalancePaise > 0 ? p.warn : p.success,
+                        amount: MoneyFormat.formatInr(
+                          report.closingBalancePaise,
+                        ),
+                        color: report.closingBalancePaise > 0
+                            ? p.warn
+                            : p.success,
                       ),
                     ),
                   ],
@@ -313,7 +328,11 @@ class _ReportsTabState extends State<ReportsTab> {
                   const SizedBox(height: 10),
                   Text(
                     'Advance / Excess Credit across deals: ${MoneyFormat.formatInr(report.overpaidPaise)}',
-                    style: TextStyle(fontSize: 12, color: p.success, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: p.success,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
                 const Divider(height: 22),
@@ -337,13 +356,22 @@ class _ReportsTabState extends State<ReportsTab> {
               ? const SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
                 )
               : const Icon(Icons.picture_as_pdf_rounded),
-          label: Text(_busyPdf ? 'Preparing Bank-Style PDF...' : 'Export Bank-Statement A4 PDF'),
+          label: Text(
+            _busyPdf
+                ? 'Preparing Bank-Style PDF...'
+                : 'Export Bank-Statement A4 PDF',
+          ),
           style: FilledButton.styleFrom(
             minimumSize: const Size.fromHeight(48),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
         ),
         const SizedBox(height: 10),
@@ -356,7 +384,9 @@ class _ReportsTabState extends State<ReportsTab> {
                 label: Text(_busyCsv ? 'Exporting...' : 'Export CSV'),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(46),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
             ),
@@ -368,7 +398,9 @@ class _ReportsTabState extends State<ReportsTab> {
                 label: Text(_busyJson ? 'Saving...' : 'JSON Backup'),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(46),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
             ),
@@ -378,10 +410,14 @@ class _ReportsTabState extends State<ReportsTab> {
         OutlinedButton.icon(
           onPressed: _busyImport ? null : _importJson,
           icon: const Icon(Icons.restore_rounded, size: 18),
-          label: Text(_busyImport ? 'Restoring Snapshot...' : 'Restore from JSON Backup'),
+          label: Text(
+            _busyImport ? 'Restoring Snapshot...' : 'Restore from JSON Backup',
+          ),
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(44),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
         ),
         if (!kIsWeb && Platform.isWindows && _lastSavedPdf != null) ...[
@@ -398,7 +434,8 @@ class _ReportsTabState extends State<ReportsTab> {
               const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => PdfStatementService.openContainingFolder(_lastSavedPdf!),
+                  onPressed: () =>
+                      PdfStatementService.openContainingFolder(_lastSavedPdf!),
                   icon: const Icon(Icons.folder_open_rounded, size: 17),
                   label: const Text('Open Folder'),
                 ),
@@ -438,12 +475,17 @@ class _ReportsTabState extends State<ReportsTab> {
             subtitle: 'Switch the period filter or add inquiries and payments.',
           )
         else
-          ...report.rows.take(isWide ? 100 : 25).map(
+          ...report.rows
+              .take(isWide ? 100 : 25)
+              .map(
                 (row) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Card(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -454,12 +496,19 @@ class _ReportsTabState extends State<ReportsTab> {
                                   row.clientName,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14.5,
+                                  ),
                                 ),
                               ),
                               Text(
                                 row.stageLabel,
-                                style: TextStyle(fontSize: 11.5, color: p.muted, fontWeight: FontWeight.w600),
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: p.muted,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ],
                           ),
@@ -474,16 +523,26 @@ class _ReportsTabState extends State<ReportsTab> {
                           Row(
                             children: [
                               Expanded(
-                                child: _MiniMoney(label: 'Billed', paise: row.billedPaise, color: p.text),
+                                child: _MiniMoney(
+                                  label: 'Billed',
+                                  paise: row.billedPaise,
+                                  color: p.text,
+                                ),
                               ),
                               Expanded(
-                                child: _MiniMoney(label: 'Received', paise: row.receivedPaise, color: p.success),
+                                child: _MiniMoney(
+                                  label: 'Received',
+                                  paise: row.receivedPaise,
+                                  color: p.success,
+                                ),
                               ),
                               Expanded(
                                 child: _MiniMoney(
                                   label: 'Balance',
                                   paise: row.balancePaise,
-                                  color: row.balancePaise > 0 ? p.warn : p.success,
+                                  color: row.balancePaise > 0
+                                      ? p.warn
+                                      : p.success,
                                 ),
                               ),
                             ],
@@ -517,30 +576,36 @@ class _ReportsTabState extends State<ReportsTab> {
               ChoiceChip(
                 label: const Text('This Month'),
                 selected: _preset == _StatementPreset.thisMonth,
-                onSelected: (_) => setState(() => _preset = _StatementPreset.thisMonth),
+                onSelected: (_) =>
+                    setState(() => _preset = _StatementPreset.thisMonth),
               ),
               const SizedBox(width: 8),
               ChoiceChip(
                 label: const Text('Last Month'),
                 selected: _preset == _StatementPreset.lastMonth,
-                onSelected: (_) => setState(() => _preset = _StatementPreset.lastMonth),
+                onSelected: (_) =>
+                    setState(() => _preset = _StatementPreset.lastMonth),
               ),
               const SizedBox(width: 8),
               ChoiceChip(
                 label: const Text('Financial Year'),
                 selected: _preset == _StatementPreset.financialYear,
-                onSelected: (_) => setState(() => _preset = _StatementPreset.financialYear),
+                onSelected: (_) =>
+                    setState(() => _preset = _StatementPreset.financialYear),
               ),
               const SizedBox(width: 8),
               ChoiceChip(
                 label: const Text('All Time'),
                 selected: _preset == _StatementPreset.allTime,
-                onSelected: (_) => setState(() => _preset = _StatementPreset.allTime),
+                onSelected: (_) =>
+                    setState(() => _preset = _StatementPreset.allTime),
               ),
               const SizedBox(width: 8),
               ActionChip(
                 avatar: const Icon(Icons.date_range_rounded, size: 16),
-                label: Text(_preset == _StatementPreset.custom ? 'Custom ✓' : 'Custom'),
+                label: Text(
+                  _preset == _StatementPreset.custom ? 'Custom ✓' : 'Custom',
+                ),
                 onPressed: _pickCustomRange,
               ),
             ],
@@ -597,7 +662,11 @@ class _LedgerMetric extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               amount,
-              style: AppTheme.monoStyle(size: 16, weight: FontWeight.w800, color: color),
+              style: AppTheme.monoStyle(
+                size: 16,
+                weight: FontWeight.w800,
+                color: color,
+              ),
             ),
           ),
         ],
@@ -622,14 +691,22 @@ class _ModeChip extends StatelessWidget {
       ),
       child: Text(
         '$label: ${MoneyFormat.formatInr(paise)}',
-        style: AppTheme.monoStyle(size: 12, weight: FontWeight.w600, color: p.text),
+        style: AppTheme.monoStyle(
+          size: 12,
+          weight: FontWeight.w600,
+          color: p.text,
+        ),
       ),
     );
   }
 }
 
 class _MiniMoney extends StatelessWidget {
-  const _MiniMoney({required this.label, required this.paise, required this.color});
+  const _MiniMoney({
+    required this.label,
+    required this.paise,
+    required this.color,
+  });
   final String label;
   final int paise;
   final Color color;
@@ -644,7 +721,11 @@ class _MiniMoney extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           MoneyFormat.formatInr(paise),
-          style: AppTheme.monoStyle(size: 12.5, weight: FontWeight.w700, color: color),
+          style: AppTheme.monoStyle(
+            size: 12.5,
+            weight: FontWeight.w700,
+            color: color,
+          ),
         ),
       ],
     );

@@ -41,12 +41,12 @@ class CrmRepository {
     required String workspaceId,
     required String userId,
   }) async {
-    final wsRow = await (db.select(db.workspaces)
-          ..where((t) => t.id.equals(workspaceId)))
-        .getSingleOrNull();
-    final prefRow = await (db.select(db.userPreferences)
-          ..where((t) => t.userId.equals(userId)))
-        .getSingleOrNull();
+    final wsRow = await (db.select(
+      db.workspaces,
+    )..where((t) => t.id.equals(workspaceId))).getSingleOrNull();
+    final prefRow = await (db.select(
+      db.userPreferences,
+    )..where((t) => t.userId.equals(userId))).getSingleOrNull();
 
     final now = DateTime.now().toUtc();
     final profile = wsRow != null
@@ -55,10 +55,16 @@ class CrmRepository {
 
     final preferences = prefRow != null
         ? _mapPreferences(prefRow)
-        : AppPreferences(userId: userId, workspaceId: workspaceId, updatedAt: now);
+        : AppPreferences(
+            userId: userId,
+            workspaceId: workspaceId,
+            updatedAt: now,
+          );
 
     if (wsRow == null) {
-      await db.into(db.workspaces).insertOnConflictUpdate(
+      await db
+          .into(db.workspaces)
+          .insertOnConflictUpdate(
             WorkspacesCompanion.insert(
               id: profile.id,
               companyName: Value(profile.companyName),
@@ -67,7 +73,9 @@ class CrmRepository {
           );
     }
     if (prefRow == null) {
-      await db.into(db.userPreferences).insertOnConflictUpdate(
+      await db
+          .into(db.userPreferences)
+          .insertOnConflictUpdate(
             UserPreferencesCompanion.insert(
               userId: userId,
               workspaceId: workspaceId,
@@ -76,21 +84,21 @@ class CrmRepository {
           );
     }
 
-    final clientRows = await (db.select(db.clients)
-          ..where((t) => t.workspaceId.equals(workspaceId)))
-        .get();
-    final dealRows = await (db.select(db.deals)
-          ..where((t) => t.workspaceId.equals(workspaceId)))
-        .get();
-    final actRows = await (db.select(db.dealActivities)
-          ..where((t) => t.workspaceId.equals(workspaceId)))
-        .get();
-    final payRows = await (db.select(db.dealPayments)
-          ..where((t) => t.workspaceId.equals(workspaceId)))
-        .get();
-    final outboxRows = await (db.select(db.syncOutbox)
-          ..where((t) => t.workspaceId.equals(workspaceId)))
-        .get();
+    final clientRows = await (db.select(
+      db.clients,
+    )..where((t) => t.workspaceId.equals(workspaceId))).get();
+    final dealRows = await (db.select(
+      db.deals,
+    )..where((t) => t.workspaceId.equals(workspaceId))).get();
+    final actRows = await (db.select(
+      db.dealActivities,
+    )..where((t) => t.workspaceId.equals(workspaceId))).get();
+    final payRows = await (db.select(
+      db.dealPayments,
+    )..where((t) => t.workspaceId.equals(workspaceId))).get();
+    final outboxRows = await (db.select(
+      db.syncOutbox,
+    )..where((t) => t.workspaceId.equals(workspaceId))).get();
 
     return WorkspaceSnapshot(
       profile: profile,
@@ -103,11 +111,16 @@ class CrmRepository {
     );
   }
 
-  Future<void> saveWorkspaceProfile(WorkspaceProfile profile, {bool queueSync = true}) async {
+  Future<void> saveWorkspaceProfile(
+    WorkspaceProfile profile, {
+    bool queueSync = true,
+  }) async {
     final now = DateTime.now().toUtc();
     final updated = profile.copyWith(updatedAt: now);
     await db.transaction(() async {
-      await db.into(db.workspaces).insertOnConflictUpdate(
+      await db
+          .into(db.workspaces)
+          .insertOnConflictUpdate(
             WorkspacesCompanion.insert(
               id: updated.id,
               companyName: Value(updated.displayName),
@@ -127,10 +140,16 @@ class CrmRepository {
           payload: {
             'id': updated.id,
             'company_name': updated.displayName,
-            'business_phone': updated.businessPhone.isEmpty ? null : updated.businessPhone,
-            'business_address': updated.businessAddress.isEmpty ? null : updated.businessAddress,
+            'business_phone': updated.businessPhone.isEmpty
+                ? null
+                : updated.businessPhone,
+            'business_address': updated.businessAddress.isEmpty
+                ? null
+                : updated.businessAddress,
             'gstin': updated.gstin.isEmpty ? null : updated.gstin.toUpperCase(),
-            'bank_upi_details': updated.bankUpiDetails.isEmpty ? null : updated.bankUpiDetails,
+            'bank_upi_details': updated.bankUpiDetails.isEmpty
+                ? null
+                : updated.bankUpiDetails,
             'updated_at': now.toIso8601String(),
           },
         );
@@ -138,10 +157,15 @@ class CrmRepository {
     });
   }
 
-  Future<void> savePreferences(AppPreferences prefs, {bool queueSync = true}) async {
+  Future<void> savePreferences(
+    AppPreferences prefs, {
+    bool queueSync = true,
+  }) async {
     final now = DateTime.now().toUtc();
     await db.transaction(() async {
-      await db.into(db.userPreferences).insertOnConflictUpdate(
+      await db
+          .into(db.userPreferences)
+          .insertOnConflictUpdate(
             UserPreferencesCompanion.insert(
               userId: prefs.userId,
               workspaceId: prefs.workspaceId,
@@ -184,11 +208,16 @@ class CrmRepository {
     });
   }
 
-  Future<ClientModel> saveClient(ClientModel client, {bool queueSync = true}) async {
+  Future<ClientModel> saveClient(
+    ClientModel client, {
+    bool queueSync = true,
+  }) async {
     final now = DateTime.now().toUtc();
     final updated = client.copyWith(updatedAt: now);
     await db.transaction(() async {
-      await db.into(db.clients).insertOnConflictUpdate(
+      await db
+          .into(db.clients)
+          .insertOnConflictUpdate(
             ClientsCompanion.insert(
               id: updated.id,
               workspaceId: updated.workspaceId,
@@ -244,7 +273,9 @@ class CrmRepository {
           createdAt: now,
           updatedAt: now,
         );
-        await db.into(db.clients).insertOnConflictUpdate(
+        await db
+            .into(db.clients)
+            .insertOnConflictUpdate(
               ClientsCompanion.insert(
                 id: client.id,
                 workspaceId: client.workspaceId,
@@ -273,12 +304,16 @@ class CrmRepository {
         quotedAmountPaise: quotedAmountPaise,
         notes: notes.trim(),
         nextFollowupDate: followupDate ?? today,
-        reminderTime: AppDateUtils.isValidTime(reminderTime) ? reminderTime : null,
+        reminderTime: AppDateUtils.isValidTime(reminderTime)
+            ? reminderTime
+            : null,
         createdAt: now,
         updatedAt: now,
       );
 
-      await db.into(db.deals).insertOnConflictUpdate(
+      await db
+          .into(db.deals)
+          .insertOnConflictUpdate(
             DealsCompanion.insert(
               id: deal.id,
               workspaceId: deal.workspaceId,
@@ -312,7 +347,9 @@ class CrmRepository {
       updatedAt: now,
     );
     await db.transaction(() async {
-      await db.into(db.deals).insertOnConflictUpdate(
+      await db
+          .into(db.deals)
+          .insertOnConflictUpdate(
             DealsCompanion.insert(
               id: updated.id,
               workspaceId: updated.workspaceId,
@@ -354,7 +391,9 @@ class CrmRepository {
   }) async {
     if (targetStage == deal.stage) return deal;
     if (targetStage == DealStage.lost && lostReason.trim().isEmpty) {
-      throw const FormatException('Provide a brief loss reason before marking Lost.');
+      throw const FormatException(
+        'Provide a brief loss reason before marking Lost.',
+      );
     }
     MoneyFormat.validateSettlement(
       targetStage: targetStage,
@@ -363,20 +402,23 @@ class CrmRepository {
     );
 
     final today = AppDateUtils.dateKey(DateTime.now());
-    final confirmedPaise = targetStage == DealStage.confirmedWorking &&
+    final confirmedPaise =
+        targetStage == DealStage.confirmedWorking &&
             deal.confirmedAmountPaise == 0 &&
             deal.quotedAmountPaise > 0
         ? deal.quotedAmountPaise
         : deal.confirmedAmountPaise;
-    final locked = targetStage == DealStage.confirmedWorking && confirmedPaise > 0
+    final locked =
+        targetStage == DealStage.confirmedWorking && confirmedPaise > 0
         ? true
         : deal.amountLocked;
 
     final nextFollowup = targetStage.isClosed
         ? null
-        : (targetStage == DealStage.quotationSent && deal.nextFollowupDate == null)
-            ? AppDateUtils.addDaysKey(today, 2)
-            : deal.nextFollowupDate;
+        : (targetStage == DealStage.quotationSent &&
+              deal.nextFollowupDate == null)
+        ? AppDateUtils.addDaysKey(today, 2)
+        : deal.nextFollowupDate;
 
     final next = deal.copyWith(
       stage: targetStage,
@@ -393,7 +435,8 @@ class CrmRepository {
       workspaceId: deal.workspaceId,
       dealId: deal.id,
       activityType: 'Stage change',
-      note: '${deal.stage.label} → ${targetStage.label}'
+      note:
+          '${deal.stage.label} → ${targetStage.label}'
           '${targetStage == DealStage.lost ? ' · ${lostReason.trim()}' : ''}',
     );
     return saved;
@@ -419,7 +462,7 @@ class CrmRepository {
       note: markDone
           ? 'Follow-up marked done.'
           : 'Follow-up scheduled for ${AppDateUtils.formatDate(nextFollowupDate)}'
-              '${AppDateUtils.isValidTime(reminderTime) ? ' at ${AppDateUtils.formatTime12(reminderTime)}' : ''}.',
+                '${AppDateUtils.isValidTime(reminderTime) ? ' at ${AppDateUtils.formatTime12(reminderTime)}' : ''}.',
     );
     return saved;
   }
@@ -440,7 +483,9 @@ class CrmRepository {
       createdAt: now,
     );
     await db.transaction(() async {
-      await db.into(db.dealActivities).insertOnConflictUpdate(
+      await db
+          .into(db.dealActivities)
+          .insertOnConflictUpdate(
             DealActivitiesCompanion.insert(
               id: activity.id,
               workspaceId: workspaceId,
@@ -494,7 +539,9 @@ class CrmRepository {
     );
 
     await db.transaction(() async {
-      await db.into(db.dealPayments).insert(
+      await db
+          .into(db.dealPayments)
+          .insert(
             DealPaymentsCompanion.insert(
               id: payment.id,
               workspaceId: payment.workspaceId,
@@ -525,14 +572,19 @@ class CrmRepository {
           'amount_paise': payment.amountPaise,
           'payment_mode': payment.paymentMode,
           'payment_date': payment.paymentDate,
-          'reference_note': payment.referenceNote.isEmpty ? null : payment.referenceNote,
+          'reference_note': payment.referenceNote.isEmpty
+              ? null
+              : payment.referenceNote,
           'receipt_number': payment.receiptNumber,
           'created_at': now.toIso8601String(),
         },
       );
       final actId = newId();
-      final actNote = 'Received ${MoneyFormat.formatInr(amountPaise)} via $paymentMode · $receipt';
-      await db.into(db.dealActivities).insert(
+      final actNote =
+          'Received ${MoneyFormat.formatInr(amountPaise)} via $paymentMode · $receipt';
+      await db
+          .into(db.dealActivities)
+          .insert(
             DealActivitiesCompanion.insert(
               id: actId,
               workspaceId: deal.workspaceId,
@@ -567,7 +619,9 @@ class CrmRepository {
     required String entityId,
     required Map<String, dynamic> payload,
   }) async {
-    await db.into(db.syncOutbox).insert(
+    await db
+        .into(db.syncOutbox)
+        .insert(
           SyncOutboxCompanion.insert(
             id: newId(),
             workspaceId: workspaceId,
@@ -581,121 +635,123 @@ class CrmRepository {
   }
 
   Map<String, dynamic> _clientPayload(ClientModel c) => {
-        'id': c.id,
-        'workspace_id': c.workspaceId,
-        'name': c.name.trim(),
-        'phone': c.phone.trim(),
-        'locality': c.locality.trim().isEmpty ? null : c.locality.trim(),
-        'company_name': c.companyName.trim().isEmpty ? null : c.companyName.trim(),
-        'gstin': c.gstin.trim().isEmpty ? null : c.gstin.trim().toUpperCase(),
-        'is_deleted': c.isDeleted,
-        'deleted_at': c.deletedAt?.toUtc().toIso8601String(),
-        'created_at': c.createdAt.toUtc().toIso8601String(),
-        'updated_at': c.updatedAt.toUtc().toIso8601String(),
-      };
+    'id': c.id,
+    'workspace_id': c.workspaceId,
+    'name': c.name.trim(),
+    'phone': c.phone.trim(),
+    'locality': c.locality.trim().isEmpty ? null : c.locality.trim(),
+    'company_name': c.companyName.trim().isEmpty ? null : c.companyName.trim(),
+    'gstin': c.gstin.trim().isEmpty ? null : c.gstin.trim().toUpperCase(),
+    'is_deleted': c.isDeleted,
+    'deleted_at': c.deletedAt?.toUtc().toIso8601String(),
+    'created_at': c.createdAt.toUtc().toIso8601String(),
+    'updated_at': c.updatedAt.toUtc().toIso8601String(),
+  };
 
   Map<String, dynamic> _dealPayload(DealModel d) => {
-        'id': d.id,
-        'workspace_id': d.workspaceId,
-        'client_id': d.clientId,
-        'work_title': d.workTitle.trim(),
-        'stage': d.stage.dbValue,
-        'quoted_amount_paise': d.quotedAmountPaise,
-        'confirmed_amount_paise': d.confirmedAmountPaise,
-        'amount_locked': d.amountLocked,
-        'received_amount_paise': d.receivedAmountPaise,
-        'external_quote_ref': d.externalQuoteRef.trim().isEmpty ? null : d.externalQuoteRef.trim(),
-        'notes': d.notes.trim().isEmpty ? null : d.notes.trim(),
-        'lost_reason': d.lostReason.trim().isEmpty ? null : d.lostReason.trim(),
-        'next_followup_date': d.nextFollowupDate,
-        'reminder_time': d.reminderTime,
-        'is_deleted': d.isDeleted,
-        'deleted_at': d.deletedAt?.toUtc().toIso8601String(),
-        'created_at': d.createdAt.toUtc().toIso8601String(),
-        'updated_at': d.updatedAt.toUtc().toIso8601String(),
-      };
+    'id': d.id,
+    'workspace_id': d.workspaceId,
+    'client_id': d.clientId,
+    'work_title': d.workTitle.trim(),
+    'stage': d.stage.dbValue,
+    'quoted_amount_paise': d.quotedAmountPaise,
+    'confirmed_amount_paise': d.confirmedAmountPaise,
+    'amount_locked': d.amountLocked,
+    'received_amount_paise': d.receivedAmountPaise,
+    'external_quote_ref': d.externalQuoteRef.trim().isEmpty
+        ? null
+        : d.externalQuoteRef.trim(),
+    'notes': d.notes.trim().isEmpty ? null : d.notes.trim(),
+    'lost_reason': d.lostReason.trim().isEmpty ? null : d.lostReason.trim(),
+    'next_followup_date': d.nextFollowupDate,
+    'reminder_time': d.reminderTime,
+    'is_deleted': d.isDeleted,
+    'deleted_at': d.deletedAt?.toUtc().toIso8601String(),
+    'created_at': d.createdAt.toUtc().toIso8601String(),
+    'updated_at': d.updatedAt.toUtc().toIso8601String(),
+  };
 
   WorkspaceProfile _mapWorkspace(Workspace r) => WorkspaceProfile(
-        id: r.id,
-        companyName: r.companyName,
-        businessPhone: r.businessPhone,
-        businessAddress: r.businessAddress,
-        gstin: r.gstin,
-        bankUpiDetails: r.bankUpiDetails,
-        updatedAt: r.updatedAt,
-      );
+    id: r.id,
+    companyName: r.companyName,
+    businessPhone: r.businessPhone,
+    businessAddress: r.businessAddress,
+    gstin: r.gstin,
+    bankUpiDetails: r.bankUpiDetails,
+    updatedAt: r.updatedAt,
+  );
 
   AppPreferences _mapPreferences(UserPreference r) => AppPreferences(
-        userId: r.userId,
-        workspaceId: r.workspaceId,
-        themeMode: r.themeMode,
-        compactMode: r.compactMode,
-        onboardingCompleted: r.onboardingCompleted,
-        schedule: ReminderSchedule(
-          enabled: r.remindersEnabled,
-          morningTime: r.morningTime,
-          afternoonTime: r.afternoonTime,
-          eveningTime: r.eveningTime,
-          morningEnabled: r.morningEnabled,
-          afternoonEnabled: r.afternoonEnabled,
-          eveningEnabled: r.eveningEnabled,
-        ),
-        updatedAt: r.updatedAt,
-      );
+    userId: r.userId,
+    workspaceId: r.workspaceId,
+    themeMode: r.themeMode,
+    compactMode: r.compactMode,
+    onboardingCompleted: r.onboardingCompleted,
+    schedule: ReminderSchedule(
+      enabled: r.remindersEnabled,
+      morningTime: r.morningTime,
+      afternoonTime: r.afternoonTime,
+      eveningTime: r.eveningTime,
+      morningEnabled: r.morningEnabled,
+      afternoonEnabled: r.afternoonEnabled,
+      eveningEnabled: r.eveningEnabled,
+    ),
+    updatedAt: r.updatedAt,
+  );
 
   ClientModel _mapClient(Client r) => ClientModel(
-        id: r.id,
-        workspaceId: r.workspaceId,
-        name: r.name,
-        phone: r.phone,
-        locality: r.locality,
-        companyName: r.companyName,
-        gstin: r.gstin,
-        isDeleted: r.isDeleted,
-        deletedAt: r.deletedAt,
-        createdAt: r.createdAt,
-        updatedAt: r.updatedAt,
-      );
+    id: r.id,
+    workspaceId: r.workspaceId,
+    name: r.name,
+    phone: r.phone,
+    locality: r.locality,
+    companyName: r.companyName,
+    gstin: r.gstin,
+    isDeleted: r.isDeleted,
+    deletedAt: r.deletedAt,
+    createdAt: r.createdAt,
+    updatedAt: r.updatedAt,
+  );
 
   DealModel _mapDeal(Deal r) => DealModel(
-        id: r.id,
-        workspaceId: r.workspaceId,
-        clientId: r.clientId,
-        workTitle: r.workTitle,
-        stage: DealStage.fromValue(r.stage),
-        quotedAmountPaise: r.quotedAmountPaise,
-        confirmedAmountPaise: r.confirmedAmountPaise,
-        amountLocked: r.amountLocked,
-        receivedAmountPaise: r.receivedAmountPaise,
-        externalQuoteRef: r.externalQuoteRef,
-        notes: r.notes,
-        lostReason: r.lostReason,
-        nextFollowupDate: r.nextFollowupDate,
-        reminderTime: r.reminderTime,
-        isDeleted: r.isDeleted,
-        deletedAt: r.deletedAt,
-        createdAt: r.createdAt,
-        updatedAt: r.updatedAt,
-      );
+    id: r.id,
+    workspaceId: r.workspaceId,
+    clientId: r.clientId,
+    workTitle: r.workTitle,
+    stage: DealStage.fromValue(r.stage),
+    quotedAmountPaise: r.quotedAmountPaise,
+    confirmedAmountPaise: r.confirmedAmountPaise,
+    amountLocked: r.amountLocked,
+    receivedAmountPaise: r.receivedAmountPaise,
+    externalQuoteRef: r.externalQuoteRef,
+    notes: r.notes,
+    lostReason: r.lostReason,
+    nextFollowupDate: r.nextFollowupDate,
+    reminderTime: r.reminderTime,
+    isDeleted: r.isDeleted,
+    deletedAt: r.deletedAt,
+    createdAt: r.createdAt,
+    updatedAt: r.updatedAt,
+  );
 
   DealActivityModel _mapActivity(DealActivity r) => DealActivityModel(
-        id: r.id,
-        workspaceId: r.workspaceId,
-        dealId: r.dealId,
-        activityType: r.activityType,
-        note: r.note,
-        createdAt: r.createdAt,
-      );
+    id: r.id,
+    workspaceId: r.workspaceId,
+    dealId: r.dealId,
+    activityType: r.activityType,
+    note: r.note,
+    createdAt: r.createdAt,
+  );
 
   DealPaymentModel _mapPayment(DealPayment r) => DealPaymentModel(
-        id: r.id,
-        workspaceId: r.workspaceId,
-        dealId: r.dealId,
-        amountPaise: r.amountPaise,
-        paymentMode: r.paymentMode,
-        paymentDate: r.paymentDate,
-        referenceNote: r.referenceNote,
-        receiptNumber: r.receiptNumber,
-        createdAt: r.createdAt,
-      );
+    id: r.id,
+    workspaceId: r.workspaceId,
+    dealId: r.dealId,
+    amountPaise: r.amountPaise,
+    paymentMode: r.paymentMode,
+    paymentDate: r.paymentDate,
+    referenceNote: r.referenceNote,
+    receiptNumber: r.receiptNumber,
+    createdAt: r.createdAt,
+  );
 }

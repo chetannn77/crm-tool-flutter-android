@@ -26,7 +26,9 @@ class ContactUtils {
       if (RegExp(r'^91[1-9]\d{9}$').hasMatch(digits)) {
         return '+$digits';
       }
-      if (digits.length >= 8 && digits.length <= 15 && !digits.startsWith('91')) {
+      if (digits.length >= 8 &&
+          digits.length <= 15 &&
+          !digits.startsWith('91')) {
         return '+$digits';
       }
       return '';
@@ -124,11 +126,16 @@ class ContactUtils {
 
   static String? secureHttpsUrl(String raw) {
     final trimmed = raw.trim();
-    if (trimmed.isEmpty || trimmed.length > 2048 || RegExp(r'\s').hasMatch(trimmed)) {
+    if (trimmed.isEmpty ||
+        trimmed.length > 2048 ||
+        RegExp(r'\s').hasMatch(trimmed)) {
       return null;
     }
     final uri = Uri.tryParse(trimmed);
-    if (uri == null || uri.scheme.toLowerCase() != 'https' || uri.host.isEmpty || uri.userInfo.isNotEmpty) {
+    if (uri == null ||
+        uri.scheme.toLowerCase() != 'https' ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty) {
       return null;
     }
     return uri.toString();

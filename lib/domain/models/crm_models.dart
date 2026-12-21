@@ -219,8 +219,10 @@ class DealModel {
   int get effectiveAmountPaise =>
       confirmedAmountPaise > 0 ? confirmedAmountPaise : quotedAmountPaise;
 
-  int get pendingPaise => math.max(0, effectiveAmountPaise - receivedAmountPaise);
-  int get overpaidPaise => math.max(0, receivedAmountPaise - effectiveAmountPaise);
+  int get pendingPaise =>
+      math.max(0, effectiveAmountPaise - receivedAmountPaise);
+  int get overpaidPaise =>
+      math.max(0, receivedAmountPaise - effectiveAmountPaise);
 
   DealModel copyWith({
     String? clientId,
@@ -255,10 +257,12 @@ class DealModel {
       externalQuoteRef: externalQuoteRef ?? this.externalQuoteRef,
       notes: notes ?? this.notes,
       lostReason: lostReason ?? this.lostReason,
-      nextFollowupDate:
-          clearFollowupDate ? null : (nextFollowupDate ?? this.nextFollowupDate),
-      reminderTime:
-          clearReminderTime ? null : (reminderTime ?? this.reminderTime),
+      nextFollowupDate: clearFollowupDate
+          ? null
+          : (nextFollowupDate ?? this.nextFollowupDate),
+      reminderTime: clearReminderTime
+          ? null
+          : (reminderTime ?? this.reminderTime),
       isDeleted: isDeleted ?? this.isDeleted,
       deletedAt: clearDeletedAt ? null : (deletedAt ?? this.deletedAt),
       createdAt: createdAt,

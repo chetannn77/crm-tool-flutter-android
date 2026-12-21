@@ -19,13 +19,17 @@ Future<void> showUpdateInstallDialog({
   );
 }
 
-enum _UpdatePhase { ready, downloading, verifying, installing, permissionNeeded, error }
+enum _UpdatePhase {
+  ready,
+  downloading,
+  verifying,
+  installing,
+  permissionNeeded,
+  error,
+}
 
 class _UpdateInstallDialog extends StatefulWidget {
-  const _UpdateInstallDialog({
-    required this.updater,
-    required this.update,
-  });
+  const _UpdateInstallDialog({required this.updater, required this.update});
 
   final UpdateService updater;
   final UpdateCheckResult update;
@@ -92,7 +96,9 @@ class _UpdateInstallDialogState extends State<_UpdateInstallDialog> {
                   _progress = prog;
                   _received = rec;
                   _total = tot;
-                  if (tot > 0 && rec >= tot && widget.update.sha256.isNotEmpty) {
+                  if (tot > 0 &&
+                      rec >= tot &&
+                      widget.update.sha256.isNotEmpty) {
                     _phase = _UpdatePhase.verifying;
                     _message = 'Verifying SHA-256 checksum...';
                   }
@@ -123,7 +129,8 @@ class _UpdateInstallDialogState extends State<_UpdateInstallDialog> {
         if (status != 'started') {
           setState(() {
             _phase = _UpdatePhase.error;
-            _message = 'Could not launch installer automatically. Use Open in Browser instead.';
+            _message =
+                'Could not launch installer automatically. Use Open in Browser instead.';
           });
           return;
         }
@@ -154,7 +161,8 @@ class _UpdateInstallDialogState extends State<_UpdateInstallDialog> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final upd = widget.update;
-    final busy = _phase == _UpdatePhase.downloading ||
+    final busy =
+        _phase == _UpdatePhase.downloading ||
         _phase == _UpdatePhase.verifying ||
         _phase == _UpdatePhase.installing;
 
@@ -195,21 +203,28 @@ class _UpdateInstallDialogState extends State<_UpdateInstallDialog> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('• ', style: TextStyle(fontWeight: FontWeight.w700)),
-                      Expanded(child: Text(item, style: const TextStyle(fontSize: 13))),
+                      const Text(
+                        '• ',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      Expanded(
+                        child: Text(item, style: const TextStyle(fontSize: 13)),
+                      ),
                     ],
                   ),
                 ),
             ],
             if (_phase != _UpdatePhase.ready) ...[
               const SizedBox(height: 14),
-              LinearProgressIndicator(value: _phase == _UpdatePhase.downloading ? _progress : null),
+              LinearProgressIndicator(
+                value: _phase == _UpdatePhase.downloading ? _progress : null,
+              ),
               const SizedBox(height: 8),
               Text(
                 _phase == _UpdatePhase.downloading
                     ? (_total > 0
-                        ? '${_formatBytes(_received)} / ${_formatBytes(_total)} (${((_progress ?? 0) * 100).round()}%)'
-                        : _formatBytes(_received))
+                          ? '${_formatBytes(_received)} / ${_formatBytes(_total)} (${((_progress ?? 0) * 100).round()}%)'
+                          : _formatBytes(_received))
                     : _message,
                 style: TextStyle(
                   fontSize: 12.5,
@@ -228,14 +243,17 @@ class _UpdateInstallDialogState extends State<_UpdateInstallDialog> {
           ),
         if (!busy && upd.actionUrl.isNotEmpty)
           TextButton(
-            onPressed: () => launchExternalSafely(context, Uri.parse(upd.actionUrl)),
+            onPressed: () =>
+                launchExternalSafely(context, Uri.parse(upd.actionUrl)),
             child: const Text('Open in Browser'),
           ),
         if (_phase == _UpdatePhase.ready || _phase == _UpdatePhase.error)
           FilledButton.icon(
             onPressed: _startDownloadAndInstall,
             icon: const Icon(Icons.download_rounded, size: 18),
-            label: Text(_phase == _UpdatePhase.error ? 'Retry' : 'Download & Install'),
+            label: Text(
+              _phase == _UpdatePhase.error ? 'Retry' : 'Download & Install',
+            ),
           ),
         if (_phase == _UpdatePhase.permissionNeeded)
           FilledButton.icon(

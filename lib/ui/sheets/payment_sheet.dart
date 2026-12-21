@@ -44,7 +44,10 @@ class _RecordPaymentSheetState extends State<RecordPaymentSheet> {
       _error = '';
     });
     try {
-      final paise = MoneyFormat.parseAmountToPaise(_amountCtrl.text, allowZero: false);
+      final paise = MoneyFormat.parseAmountToPaise(
+        _amountCtrl.text,
+        allowZero: false,
+      );
       await widget.controller.recordPayment(
         deal: widget.deal,
         amountPaise: paise,
@@ -80,12 +83,21 @@ class _RecordPaymentSheetState extends State<RecordPaymentSheet> {
                     width: 40,
                     height: 4,
                     margin: const EdgeInsets.only(bottom: 14),
-                    decoration: BoxDecoration(color: p.border, borderRadius: BorderRadius.circular(4)),
+                    decoration: BoxDecoration(
+                      color: p.border,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
                   ),
                 ),
-                const Text('Record Payment', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                const Text(
+                  'Record Payment',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                ),
                 const SizedBox(height: 4),
-                Text(widget.deal.workTitle, style: TextStyle(color: p.muted, fontSize: 13.5)),
+                Text(
+                  widget.deal.workTitle,
+                  style: TextStyle(color: p.muted, fontSize: 13.5),
+                ),
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(12),
@@ -100,17 +112,27 @@ class _RecordPaymentSheetState extends State<RecordPaymentSheet> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Pending Balance', style: TextStyle(color: p.muted, fontSize: 12)),
+                          Text(
+                            'Pending Balance',
+                            style: TextStyle(color: p.muted, fontSize: 12),
+                          ),
                           Text(
                             MoneyFormat.formatInr(widget.deal.pendingPaise),
-                            style: AppTheme.monoStyle(size: 16, weight: FontWeight.w800, color: p.text),
+                            style: AppTheme.monoStyle(
+                              size: 16,
+                              weight: FontWeight.w800,
+                              color: p.text,
+                            ),
                           ),
                         ],
                       ),
                       if (widget.deal.pendingPaise > 0)
                         TextButton(
                           onPressed: () => setState(
-                            () => _amountCtrl.text = MoneyFormat.paiseToEditable(widget.deal.pendingPaise),
+                            () =>
+                                _amountCtrl.text = MoneyFormat.paiseToEditable(
+                                  widget.deal.pendingPaise,
+                                ),
                           ),
                           child: const Text('Fill Full Balance'),
                         ),
@@ -121,7 +143,9 @@ class _RecordPaymentSheetState extends State<RecordPaymentSheet> {
                 TextFormField(
                   controller: _amountCtrl,
                   autofocus: true,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: const InputDecoration(
                     labelText: 'Amount Received (₹)',
                     hintText: '0.00',
@@ -158,7 +182,9 @@ class _RecordPaymentSheetState extends State<RecordPaymentSheet> {
                             lastDate: DateTime.now(),
                           );
                           if (picked != null) {
-                            setState(() => _date = AppDateUtils.dateKey(picked));
+                            setState(
+                              () => _date = AppDateUtils.dateKey(picked),
+                            );
                           }
                         },
                         icon: const Icon(Icons.calendar_today, size: 16),
@@ -184,7 +210,9 @@ class _RecordPaymentSheetState extends State<RecordPaymentSheet> {
                 const SizedBox(height: 16),
                 FilledButton(
                   onPressed: _busy ? null : _submit,
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
                   child: const Text('Save Payment'),
                 ),
               ],
