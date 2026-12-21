@@ -24,11 +24,26 @@ class TodayTab extends StatefulWidget {
 
 class _TodayTabState extends State<TodayTab> {
   final _searchCtrl = TextEditingController();
+  final _searchFocus = FocusNode();
   String _focusFilter = 'all';
   int _bannerIndex = 0;
 
   @override
+  void initState() {
+    super.initState();
+    widget.controller.searchFocusTick.addListener(_onSearchFocusShortcut);
+  }
+
+  void _onSearchFocusShortcut() {
+    if (widget.controller.selectedTabIndex == 0 && mounted) {
+      _searchFocus.requestFocus();
+    }
+  }
+
+  @override
   void dispose() {
+    widget.controller.searchFocusTick.removeListener(_onSearchFocusShortcut);
+    _searchFocus.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -61,17 +76,15 @@ class _TodayTabState extends State<TodayTab> {
   }
 
   void _openDeal(DealModel deal) {
-    showModalBottomSheet(
+    showCrmSheet(
       context: context,
-      isScrollControlled: true,
       builder: (_) => DealDetailSheet(controller: widget.controller, dealId: deal.id),
     );
   }
 
   void _openFollowup(DealModel deal) async {
-    final result = await showModalBottomSheet<Object?>(
+    final result = await showCrmSheet<Object?>(
       context: context,
-      isScrollControlled: true,
       builder: (_) => FollowupScheduleSheet(controller: widget.controller, deal: deal),
     );
     if (result is UndoAction && mounted) {
@@ -150,13 +163,15 @@ class _TodayTabState extends State<TodayTab> {
         ? sections.where((s) => s.rows.isNotEmpty).toList()
         : sections;
 
+    final isWide = MediaQuery.sizeOf(context).width >= 1000;
+
     return RefreshIndicator(
       onRefresh: () => c.canSyncRemote ? c.syncNow() : Future.value(),
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 96),
+            padding: EdgeInsets.fromLTRB(isWide ? 24 : 14, 14, isWide ? 24 : 14, 96),
             sliver: SliverList.list(
               children: [
                 Row(
@@ -211,6 +226,7 @@ class _TodayTabState extends State<TodayTab> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: _searchCtrl,
+                  focusNode: _searchFocus,
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     hintText: 'Search client, phone, locality or work…',
@@ -292,6 +308,41 @@ class _TodayTabState extends State<TodayTab> {
                         icon: Icons.done_all_rounded,
                         title: 'Nothing due in this view',
                       )
+                    else if (isWide)
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          const gap = 12.0;
+                          final cols = constraints.maxWidth >= 1320 ? 3 : 2;
+                          final cardWidth = (constraints.maxWidth - gap * (cols - 1)) / cols;
+                          return Wrap(
+                            spacing: gap,
+                            runSpacing: compact ? 8 : 11,
+                            children: [
+                              for (final deal in section.rows)
+                                SizedBox(
+                                  width: cardWidth,
+                                  child: _TodayDealCard(
+                                    deal: deal,
+                                    client: clients[deal.clientId],
+                                    today: today,
+                                    overdue: section.overdue ||
+                                        (deal.nextFollowupDate != null &&
+                                            deal.nextFollowupDate!.compareTo(today) < 0),
+                                    compact: compact,
+                                    companyName: c.profile.displayName,
+                                    onTap: () => _openDeal(deal),
+                                    onDone: () => _handleDone(deal),
+                                    onReschedule: () => _openFollowup(deal),
+                                    onPay: () => showCrmSheet(
+                                      context: context,
+                                      builder: (_) => RecordPaymentSheet(controller: c, deal: deal),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      )
                     else
                       for (final deal in section.rows)
                         Padding(
@@ -308,9 +359,8 @@ class _TodayTabState extends State<TodayTab> {
                             onTap: () => _openDeal(deal),
                             onDone: () => _handleDone(deal),
                             onReschedule: () => _openFollowup(deal),
-                            onPay: () => showModalBottomSheet(
+                            onPay: () => showCrmSheet(
                               context: context,
-                              isScrollControlled: true,
                               builder: (_) => RecordPaymentSheet(controller: c, deal: deal),
                             ),
                           ),

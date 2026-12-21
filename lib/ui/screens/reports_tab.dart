@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
@@ -29,6 +31,7 @@ class _ReportsTabState extends State<ReportsTab> {
   bool _busyCsv = false;
   bool _busyJson = false;
   bool _busyImport = false;
+  File? _lastSavedPdf;
 
   ({String start, String end, String label}) _resolvePeriod() {
     final now = DateTime.now();
@@ -103,11 +106,17 @@ class _ReportsTabState extends State<ReportsTab> {
         generatedAt: DateTime.now(),
       );
       final day = AppDateUtils.dateKey(DateTime.now());
-      await PdfStatementService.sharePdf(
+      final saved = await PdfStatementService.sharePdf(
         bytes: bytes,
         fileName: 'statement-$day.pdf',
         subject: '${widget.controller.profile.displayName} Statement ($periodLabel)',
       );
+      if (saved != null && mounted) {
+        setState(() => _lastSavedPdf = saved);
+        if (!kIsWeb && Platform.isWindows) {
+          showSavedFileSnackBar(context, saved, 'Statement PDF');
+        }
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -128,11 +137,14 @@ class _ReportsTabState extends State<ReportsTab> {
         clients: snap.clients,
         deals: snap.deals,
       );
-      await BackupService.shareTextFile(
+      final saved = await BackupService.shareTextFile(
         content: csv,
         fileName: 'crm-deals-{date}.csv',
         mimeType: 'text/csv',
       );
+      if (saved != null && mounted && !kIsWeb && Platform.isWindows) {
+        showSavedFileSnackBar(context, saved, 'CSV Export');
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -148,11 +160,14 @@ class _ReportsTabState extends State<ReportsTab> {
     setState(() => _busyJson = true);
     try {
       final raw = widget.controller.exportJsonSnapshotString();
-      await BackupService.shareTextFile(
+      final saved = await BackupService.shareTextFile(
         content: raw,
         fileName: 'crm-backup-{date}.json',
         mimeType: 'application/json',
       );
+      if (saved != null && mounted && !kIsWeb && Platform.isWindows) {
+        showSavedFileSnackBar(context, saved, 'JSON Backup');
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -222,56 +237,10 @@ class _ReportsTabState extends State<ReportsTab> {
     final bankTotal = report.modeTotalsPaise['Bank Transfer'] ?? 0;
     final cashTotal = report.modeTotalsPaise['Cash'] ?? 0;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+    final isWide = MediaQuery.sizeOf(context).width >= 1000;
+    final leftPanel = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Reports & Statement',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          'Statement header uses "${c.profile.displayName}"',
-          style: TextStyle(fontSize: 13, color: p.muted),
-        ),
-        const SizedBox(height: 14),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              ChoiceChip(
-                label: const Text('This Month'),
-                selected: _preset == _StatementPreset.thisMonth,
-                onSelected: (_) => setState(() => _preset = _StatementPreset.thisMonth),
-              ),
-              const SizedBox(width: 8),
-              ChoiceChip(
-                label: const Text('Last Month'),
-                selected: _preset == _StatementPreset.lastMonth,
-                onSelected: (_) => setState(() => _preset = _StatementPreset.lastMonth),
-              ),
-              const SizedBox(width: 8),
-              ChoiceChip(
-                label: const Text('Financial Year'),
-                selected: _preset == _StatementPreset.financialYear,
-                onSelected: (_) => setState(() => _preset = _StatementPreset.financialYear),
-              ),
-              const SizedBox(width: 8),
-              ChoiceChip(
-                label: const Text('All Time'),
-                selected: _preset == _StatementPreset.allTime,
-                onSelected: (_) => setState(() => _preset = _StatementPreset.allTime),
-              ),
-              const SizedBox(width: 8),
-              ActionChip(
-                avatar: const Icon(Icons.date_range_rounded, size: 16),
-                label: Text(_preset == _StatementPreset.custom ? 'Custom ✓' : 'Custom'),
-                onPressed: _pickCustomRange,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -415,7 +384,34 @@ class _ReportsTabState extends State<ReportsTab> {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
         ),
-        const SizedBox(height: 20),
+        if (!kIsWeb && Platform.isWindows && _lastSavedPdf != null) ...[
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => PdfStatementService.openFile(_lastSavedPdf!),
+                  icon: const Icon(Icons.open_in_new_rounded, size: 17),
+                  label: const Text('Open PDF File'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => PdfStatementService.openContainingFolder(_lastSavedPdf!),
+                  icon: const Icon(Icons.folder_open_rounded, size: 17),
+                  label: const Text('Open Folder'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+
+    final rightPanel = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         Row(
           children: [
             Text(
@@ -442,7 +438,7 @@ class _ReportsTabState extends State<ReportsTab> {
             subtitle: 'Switch the period filter or add inquiries and payments.',
           )
         else
-          ...report.rows.take(25).map(
+          ...report.rows.take(isWide ? 100 : 25).map(
                 (row) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Card(
@@ -498,6 +494,73 @@ class _ReportsTabState extends State<ReportsTab> {
                   ),
                 ),
               ),
+      ],
+    );
+
+    return ListView(
+      padding: EdgeInsets.fromLTRB(isWide ? 24 : 16, 12, isWide ? 24 : 16, 36),
+      children: [
+        const Text(
+          'Reports & Statement',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'Statement header uses "${c.profile.displayName}"',
+          style: TextStyle(fontSize: 13, color: p.muted),
+        ),
+        const SizedBox(height: 14),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              ChoiceChip(
+                label: const Text('This Month'),
+                selected: _preset == _StatementPreset.thisMonth,
+                onSelected: (_) => setState(() => _preset = _StatementPreset.thisMonth),
+              ),
+              const SizedBox(width: 8),
+              ChoiceChip(
+                label: const Text('Last Month'),
+                selected: _preset == _StatementPreset.lastMonth,
+                onSelected: (_) => setState(() => _preset = _StatementPreset.lastMonth),
+              ),
+              const SizedBox(width: 8),
+              ChoiceChip(
+                label: const Text('Financial Year'),
+                selected: _preset == _StatementPreset.financialYear,
+                onSelected: (_) => setState(() => _preset = _StatementPreset.financialYear),
+              ),
+              const SizedBox(width: 8),
+              ChoiceChip(
+                label: const Text('All Time'),
+                selected: _preset == _StatementPreset.allTime,
+                onSelected: (_) => setState(() => _preset = _StatementPreset.allTime),
+              ),
+              const SizedBox(width: 8),
+              ActionChip(
+                avatar: const Icon(Icons.date_range_rounded, size: 16),
+                label: Text(_preset == _StatementPreset.custom ? 'Custom ✓' : 'Custom'),
+                onPressed: _pickCustomRange,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        if (isWide)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 5, child: leftPanel),
+              const SizedBox(width: 20),
+              Expanded(flex: 6, child: rightPanel),
+            ],
+          )
+        else ...[
+          leftPanel,
+          const SizedBox(height: 20),
+          rightPanel,
+        ],
       ],
     );
   }

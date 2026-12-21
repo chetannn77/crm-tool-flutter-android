@@ -26,11 +26,28 @@ class PipelineTab extends StatefulWidget {
 
 class _PipelineTabState extends State<PipelineTab> {
   final _searchCtrl = TextEditingController();
+  final _searchFocus = FocusNode();
+  final _kanbanScrollCtrl = ScrollController();
   _PipelineView _view = _PipelineView.list;
   String _stageFilter = 'active';
 
   @override
+  void initState() {
+    super.initState();
+    widget.controller.searchFocusTick.addListener(_onSearchFocusShortcut);
+  }
+
+  void _onSearchFocusShortcut() {
+    if (widget.controller.selectedTabIndex == 1 && mounted) {
+      _searchFocus.requestFocus();
+    }
+  }
+
+  @override
   void dispose() {
+    widget.controller.searchFocusTick.removeListener(_onSearchFocusShortcut);
+    _searchFocus.dispose();
+    _kanbanScrollCtrl.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -93,6 +110,7 @@ class _PipelineTabState extends State<PipelineTab> {
               const SizedBox(height: 10),
               TextField(
                 controller: _searchCtrl,
+                focusNode: _searchFocus,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   hintText: _view == _PipelineView.clients
@@ -184,6 +202,142 @@ class _PipelineTabState extends State<PipelineTab> {
       );
     }
 
+    final isWide = MediaQuery.sizeOf(context).width >= 1000;
+    Widget buildDealCard(DealModel deal) {
+      final client = clientsById[deal.clientId];
+      return Card(
+        child: InkWell(
+          onTap: () => showCrmSheet(
+            context: context,
+            builder: (_) => DealDetailSheet(controller: c, dealId: deal.id),
+          ),
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: EdgeInsets.all(compact ? 12 : 15),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    StagePill(stage: deal.stage),
+                    if (deal.nextFollowupDate != null)
+                      Text(
+                        '${AppDateUtils.formatDate(deal.nextFollowupDate)}'
+                        '${deal.reminderTime != null ? ' · ${AppDateUtils.formatTime12(deal.reminderTime)}' : ''}',
+                        style: TextStyle(fontSize: 12, color: p.muted),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  deal.workTitle,
+                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${client?.name ?? 'Client'}'
+                  '${(client?.locality ?? '').isNotEmpty ? ' · ${client!.locality}' : ''}',
+                  style: TextStyle(fontSize: 13, color: p.muted),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          deal.stage == DealStage.confirmedWorking ||
+                                  deal.stage == DealStage.completed
+                              ? 'Confirmed'
+                              : 'Quoted',
+                          style: TextStyle(fontSize: 11, color: p.muted),
+                        ),
+                        Text(
+                          MoneyFormat.formatInr(deal.effectiveAmountPaise),
+                          style: AppTheme.monoStyle(size: 14, weight: FontWeight.w800),
+                        ),
+                      ],
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text('Balance Due', style: TextStyle(fontSize: 11, color: p.muted)),
+                        Text(
+                          MoneyFormat.formatInr(deal.pendingPaise),
+                          style: AppTheme.monoStyle(
+                            size: 14,
+                            weight: FontWeight.w800,
+                            color: deal.pendingPaise > 0 ? p.warn : p.success,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                QuickActionRow(
+                  client: client,
+                  deal: deal,
+                  companyName: c.profile.displayName,
+                  onPay: () => showCrmSheet(
+                    context: context,
+                    builder: (_) => RecordPaymentSheet(controller: c, deal: deal),
+                  ),
+                  onDone: deal.stage.isClosed
+                      ? null
+                      : () async {
+                          final undo = await c.markFollowupDone(deal);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context)
+                              ..clearSnackBars()
+                              ..showSnackBar(
+                                SnackBar(
+                                  content: const Text('Follow-up marked done'),
+                                  action: SnackBarAction(
+                                    label: undo.label,
+                                    onPressed: () => undo.onUndo(),
+                                  ),
+                                ),
+                              );
+                          }
+                        },
+                  onReschedule: deal.stage == DealStage.lost
+                      ? null
+                      : () => showCrmSheet(
+                            context: context,
+                            builder: (_) => FollowupScheduleSheet(controller: c, deal: deal),
+                          ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (isWide) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 96),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            const gap = 12.0;
+            final cols = constraints.maxWidth >= 1320 ? 3 : 2;
+            final cardWidth = (constraints.maxWidth - gap * (cols - 1)) / cols;
+            return Wrap(
+              spacing: gap,
+              runSpacing: compact ? 8 : 11,
+              children: [
+                for (final deal in deals)
+                  SizedBox(width: cardWidth, child: buildDealCard(deal)),
+              ],
+            );
+          },
+        ),
+      );
+    }
+
     return CustomScrollView(
       slivers: [
         SliverPadding(
@@ -191,123 +345,7 @@ class _PipelineTabState extends State<PipelineTab> {
           sliver: SliverList.separated(
             itemCount: deals.length,
             separatorBuilder: (_, _) => SizedBox(height: compact ? 8 : 11),
-            itemBuilder: (context, index) {
-              final deal = deals[index];
-              final client = clientsById[deal.clientId];
-              return Card(
-                child: InkWell(
-                  onTap: () => showModalBottomSheet(
-                    context: context,
-                    isScrollControlled: true,
-                    builder: (_) => DealDetailSheet(controller: c, dealId: deal.id),
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                  child: Padding(
-                    padding: EdgeInsets.all(compact ? 12 : 15),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            StagePill(stage: deal.stage),
-                            if (deal.nextFollowupDate != null)
-                              Text(
-                                '${AppDateUtils.formatDate(deal.nextFollowupDate)}'
-                                '${deal.reminderTime != null ? ' · ${AppDateUtils.formatTime12(deal.reminderTime)}' : ''}',
-                                style: TextStyle(fontSize: 12, color: p.muted),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          deal.workTitle,
-                          style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${client?.name ?? 'Client'}'
-                          '${(client?.locality ?? '').isNotEmpty ? ' · ${client!.locality}' : ''}',
-                          style: TextStyle(fontSize: 13, color: p.muted),
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  deal.stage == DealStage.confirmedWorking ||
-                                          deal.stage == DealStage.completed
-                                      ? 'Confirmed'
-                                      : 'Quoted',
-                                  style: TextStyle(fontSize: 11, color: p.muted),
-                                ),
-                                Text(
-                                  MoneyFormat.formatInr(deal.effectiveAmountPaise),
-                                  style: AppTheme.monoStyle(size: 14, weight: FontWeight.w800),
-                                ),
-                              ],
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text('Balance Due', style: TextStyle(fontSize: 11, color: p.muted)),
-                                Text(
-                                  MoneyFormat.formatInr(deal.pendingPaise),
-                                  style: AppTheme.monoStyle(
-                                    size: 14,
-                                    weight: FontWeight.w800,
-                                    color: deal.pendingPaise > 0 ? p.warn : p.success,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        QuickActionRow(
-                          client: client,
-                          deal: deal,
-                          companyName: c.profile.displayName,
-                          onPay: () => showModalBottomSheet(
-                            context: context,
-                            isScrollControlled: true,
-                            builder: (_) => RecordPaymentSheet(controller: c, deal: deal),
-                          ),
-                          onDone: deal.stage.isClosed
-                              ? null
-                              : () async {
-                                  final undo = await c.markFollowupDone(deal);
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context)
-                                      ..clearSnackBars()
-                                      ..showSnackBar(
-                                        SnackBar(
-                                          content: const Text('Follow-up marked done'),
-                                          action: SnackBarAction(
-                                            label: undo.label,
-                                            onPressed: () => undo.onUndo(),
-                                          ),
-                                        ),
-                                      );
-                                  }
-                                },
-                          onReschedule: deal.stage == DealStage.lost
-                              ? null
-                              : () => showModalBottomSheet(
-                                    context: context,
-                                    isScrollControlled: true,
-                                    builder: (_) => FollowupScheduleSheet(controller: c, deal: deal),
-                                  ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
+            itemBuilder: (context, index) => buildDealCard(deals[index]),
           ),
         ),
       ],
@@ -327,7 +365,11 @@ class _PipelineTabState extends State<PipelineTab> {
             ? DealStage.values
             : DealStage.values.where((s) => s.dbValue == _stageFilter).toList();
 
-    return ListView.separated(
+    return Scrollbar(
+      controller: _kanbanScrollCtrl,
+      thumbVisibility: MediaQuery.sizeOf(context).width >= 900,
+      child: ListView.separated(
+      controller: _kanbanScrollCtrl,
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(14, 4, 14, 96),
       itemCount: visibleStages.length,
@@ -415,6 +457,7 @@ class _PipelineTabState extends State<PipelineTab> {
           ),
         );
       },
+    ),
     );
   }
 

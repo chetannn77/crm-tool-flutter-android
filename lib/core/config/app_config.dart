@@ -2,9 +2,11 @@ class AppConfig {
   AppConfig._();
 
   static const String appName = 'CRM TOOL';
-  static const String appVersion = '1.0.0';
-  static const int buildNumber = 1;
+  static const String appVersion = '1.1.0';
+  static const int buildNumber = 2;
   static const String androidPackageId = 'com.crmtool.app';
+  static const String windowsAppUserModelId = 'com.crmtool.app.desktop';
+  static const String windowsNotificationGuid = 'a7c4e291-5f3b-4d8e-9b2a-3c6f1d8e7a40';
 
   static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const String supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');

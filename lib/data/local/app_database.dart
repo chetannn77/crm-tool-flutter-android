@@ -139,13 +139,30 @@ class AppDatabase extends _$AppDatabase {
   }
 
   static Future<AppDatabase> open() async {
-    final dir = await getApplicationDocumentsDirectory();
+    // Keep Android's existing v1.0.0 SQLite path intact for seamless in-place upgrades.
+    // On Windows, store in per-user %APPDATA% app-support directory so upgrades/uninstalls preserve data.
+    final dir = Platform.isWindows
+        ? await getApplicationSupportDirectory()
+        : await getApplicationDocumentsDirectory();
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
     final file = File(p.join(dir.path, 'crm_tool_offline.sqlite'));
     return AppDatabase(NativeDatabase.createInBackground(file));
   }
 
   @override
   int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) async {
+          await m.createAll();
+        },
+        onUpgrade: (m, from, to) async {
+          // Additive-only migrations go here so existing client data survives upgrades intact.
+        },
+      );
 
   Future<void> clearAllData() async {
     await transaction(() async {

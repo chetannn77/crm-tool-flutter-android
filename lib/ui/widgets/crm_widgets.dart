@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -6,6 +9,7 @@ import '../../core/theme/app_theme.dart';
 import '../../domain/models/crm_models.dart';
 import '../../domain/models/deal_stage.dart';
 import '../../domain/utils/contact_utils.dart';
+import '../../services/pdf_statement_service.dart';
 
 class CrmLogoMark extends StatelessWidget {
   const CrmLogoMark({super.key, this.size = 30});
@@ -146,12 +150,63 @@ Future<void> launchExternalSafely(BuildContext context, Uri? uri) async {
     return;
   }
   await HapticFeedback.selectionClick();
-  final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  var launched = false;
+  try {
+    launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (_) {
+    launched = false;
+  }
   if (!launched && context.mounted) {
+    final fallbackText = uri.scheme == 'tel' ? uri.path : uri.toString();
+    if (fallbackText.isNotEmpty) {
+      await Clipboard.setData(ClipboardData(text: fallbackText));
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            uri.scheme == 'tel'
+                ? 'Copied $fallbackText to clipboard (no dialer app configured).'
+                : 'Copied link to clipboard.',
+          ),
+        ),
+      );
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Could not open the external app on this device.')),
     );
   }
+}
+
+void showSavedFileSnackBar(BuildContext context, File file, String label) {
+  final isWin = !kIsWeb && Platform.isWindows;
+  ScaffoldMessenger.of(context)
+    ..clearSnackBars()
+    ..showSnackBar(
+      SnackBar(
+        content: Text('$label saved to ${file.path}'),
+        duration: const Duration(seconds: 6),
+        action: isWin
+            ? SnackBarAction(
+                label: 'Open Folder',
+                onPressed: () => PdfStatementService.openContainingFolder(file),
+              )
+            : null,
+      ),
+    );
+}
+
+Future<T?> showCrmSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+}) {
+  final wide = MediaQuery.sizeOf(context).width >= 900;
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    constraints: wide ? const BoxConstraints(maxWidth: 680) : null,
+    builder: builder,
+  );
 }
 
 class QuickActionRow extends StatelessWidget {

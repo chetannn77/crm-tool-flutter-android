@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -321,18 +323,35 @@ class BackupService {
     return inserted;
   }
 
-  static Future<void> shareTextFile({
+  static Future<File?> shareTextFile({
     required String content,
     required String fileName,
     required String mimeType,
   }) async {
-    final dir = await getTemporaryDirectory();
     final date = AppDateUtils.dateKey(DateTime.now());
     final cleanName = fileName.replaceAll('{date}', date);
+    if (!kIsWeb && Platform.isWindows) {
+      final bytes = Uint8List.fromList(utf8.encode(content));
+      final savedUri = await FilePicker.saveFile(
+        dialogTitle: 'Save $cleanName',
+        fileName: cleanName,
+        bytes: bytes,
+        mimeType: mimeType,
+      );
+      if (savedUri == null) return null;
+      final file = File(savedUri.toFilePath(windows: true));
+      if (!await file.exists()) {
+        await file.writeAsBytes(bytes, flush: true);
+      }
+      return file;
+    }
+
+    final dir = await getTemporaryDirectory();
     final file = File(p.join(dir.path, cleanName));
     await file.writeAsString(content, flush: true);
     await SharePlus.instance.share(
       ShareParams(files: [XFile(file.path, mimeType: mimeType)]),
     );
+    return file;
   }
 }

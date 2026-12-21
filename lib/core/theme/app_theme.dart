@@ -235,6 +235,20 @@ class AppTheme {
           ),
         ),
       ),
+      scrollbarTheme: ScrollbarThemeData(
+        thumbVisibility: WidgetStateProperty.resolveWith(
+          (states) =>
+              states.contains(WidgetState.hovered) ||
+              states.contains(WidgetState.dragged),
+        ),
+        thickness: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.hovered) ? 8 : 6,
+        ),
+        radius: const Radius.circular(8),
+        thumbColor: WidgetStatePropertyAll(
+          palette.muted.withValues(alpha: 0.35),
+        ),
+      ),
     );
   }
 }

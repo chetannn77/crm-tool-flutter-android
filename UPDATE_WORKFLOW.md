@@ -1,42 +1,45 @@
-# Future Update Push Workflow (4 Simple Steps)
+# Unified Android (.apk) + Windows (.exe) Release Workflow
 
-Follow these 4 steps whenever you want to ship a new version of **CRM TOOL** to phones already running the app.
+Follow these steps whenever shipping a new **CRM TOOL** release to existing Android phones and Windows desktops.
 
 ---
 
 ### Step 1 — Bump Version Numbers
-Update the new version string (for example `1.0.1`) and increment the integer build number in:
-1. [`pubspec.yaml`](pubspec.yaml) → `version: 1.0.1+2`
-2. [`lib/core/config/app_config.dart`](lib/core/config/app_config.dart) → `appVersion = '1.0.1'` and `buildNumber = 2`
-3. [`android/app/build.gradle.kts`](android/app/build.gradle.kts) → `versionCode = 2` and `versionName = "1.0.1"`
-4. [`version.json`](version.json) → update `"latestVersion": "1.0.1"`, `"android.latestVersion": "1.0.1"`, `"releasedAt"`, and `"changelog"`
+Update version string (e.g. `1.1.0`) and increment the integer build/version code (`2`) in:
+1. [`pubspec.yaml`](pubspec.yaml) → `version: 1.1.0+2`
+2. [`lib/core/config/app_config.dart`](lib/core/config/app_config.dart) → `appVersion = '1.1.0'`, `buildNumber = 2`
+3. [`android/app/build.gradle.kts`](android/app/build.gradle.kts) → `versionCode = 2`, `versionName = "1.1.0"` (**never** change `applicationId` or signing certificate!)
+4. [`windows/runner/Runner.rc`](windows/runner/Runner.rc) → `VERSION_AS_NUMBER 1,1,0,2`, `VERSION_AS_STRING "1.1.0"`
 
 ---
 
-### Step 2 — Run the 1-Command Build Script
+### Step 2 — Run the 1-Command Dual-Platform Build Script
 From `C:\crm-tool-flutter-android`:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\build-update.ps1 -Version 1.0.1
+powershell -ExecutionPolicy Bypass -File .\scripts\build-update.ps1 -Version 1.1.0
 ```
 
-This automatically reads your Supabase keys from `C:\harva-crm\.env` (never committed to Git), runs `flutter analyze` and `flutter test`, builds `app-release.apk`, and saves a copy to `releases\CRM-TOOL-v1.0.1.apk`.
+This script reads Supabase credentials read-only from `C:\harva-crm\.env` (never committed to Git), runs `flutter analyze` and `flutter test`, builds BOTH Android & Windows release bundles, creates:
+- `releases\CRM-TOOL-v1.1.0.apk`
+- `releases\CRM-TOOL-Windows-v1.1.0-portable.zip`
+- `releases\CRM-TOOL-Setup-v1.1.0.exe` (via Inno Setup 6)
+
+and prints exact file sizes and SHA-256 checksums.
 
 ---
 
-### Step 3 — Publish the APK on GitHub Releases
-1. Open your GitHub repository: `https://github.com/chetannn77/crm-tool-flutter-android/releases/new`
-2. Create tag **`v1.0.1`** and title **`CRM TOOL v1.0.1`**.
-3. Upload `build\app\outputs\flutter-apk\app-release.apk` (**keep the uploaded filename `app-release.apk`** so the `/releases/latest/download/app-release.apk` link in `version.json` always points to the newest release).
-4. Click **Publish release**.
+### Step 3 — Publish Release Assets FIRST (Zero-404 Order)
+Upload to GitHub Release tag (e.g. `v1.1.0-stable`):
+1. `app-release.apk` (**exact filename required** for existing phones using `/releases/latest/download/app-release.apk`)
+2. `CRM-TOOL-Setup-v1.1.0.exe`
+3. `CRM-TOOL-Windows-v1.1.0-portable.zip`
+
+Verify all three `/releases/latest/download/...` URLs return **HTTP 200**.
 
 ---
 
-### Step 4 — Push `version.json` & Source to `main`
-```powershell
-git add -A
-git commit -m "release: v1.0.1"
-git push origin main
-```
+### Step 4 — Update, Commit & Push `version.json`
+Update [`version.json`](version.json) keeping backward-compatible `"latestVersion"` + `"apkUrl"` alongside `"apkSha256"`, `"windowsVersion"`, `"windowsUrl"`, `"windowsPortableUrl"`, `"windowsSha256"`, and `"changelog"`, then push to `main`.
 
-Once `version.json` is live on `main`, existing installs detect the update automatically on startup or via **Settings → Check Updates** and show a 1-tap **Download Update (APK)** button.
+Existing Android v1.0.0+ and Windows v1.1.0+ installs detect updates automatically via **Settings → Check Updates** and install in-place without wiping local SQLite data.

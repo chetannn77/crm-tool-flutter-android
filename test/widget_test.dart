@@ -31,7 +31,7 @@ class _StubUpdateService extends UpdateService {
   _StubUpdateService() : super(client: _NoopHttpClient());
 
   @override
-  Future<UpdateCheckResult> checkForUpdates() async {
+  Future<UpdateCheckResult> checkForUpdates({String? targetPlatform}) async {
     return const UpdateCheckResult(
       updateAvailable: false,
       currentVersion: AppConfig.appVersion,
@@ -120,6 +120,59 @@ void main() {
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('Skyline Traders'), findsWidgets);
+
+    await tester.runAsync(() => db.close());
+  });
+
+  testWidgets('1280px desktop layout: collapsible sidebar, keyboard hints, and multi-column tabs', (tester) async {
+    tester.view.physicalSize = const Size(1280, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final db = AppDatabase.forTesting();
+    final controller = CrmController(
+      db: db,
+      repo: CrmRepository(db),
+      appLock: AppLockService(store: _MemStore(), localAuth: LocalAuthentication()),
+      notifications: NotificationService(noop: true),
+      updater: _StubUpdateService(),
+    );
+    await tester.runAsync(() async {
+      await controller.initialize();
+      await controller.enterLocalWorkspace();
+      await controller.completeOnboarding(
+        companyName: 'Apex Desktop',
+        phone: '9876543210',
+        schedule: controller.preferences.schedule,
+      );
+      await controller.quickAddInquiry(
+        newClientName: 'Kiran Rao',
+        newClientPhone: '+919820001122',
+        workTitle: 'Lobby Steel Cladding',
+        quotedAmountPaise: 12000000,
+      );
+    });
+
+    await tester.pumpWidget(CrmToolApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    // Desktop sidebar renders with Quick Inquiry & Search shortcut button
+    expect(find.text('Search  Ctrl+K'), findsOneWidget);
+    expect(find.text('Ctrl+N New · Ctrl+K Search · F5 Sync'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+
+    // Cycle all 5 tabs on wide desktop layout with zero overflow errors
+    for (final label in ['Pipeline', 'Payments', 'Reports', 'Settings', 'Today']) {
+      await tester.tap(find.text(label).first);
+      await tester.pumpAndSettle();
+    }
+
+    // Collapse & expand sidebar
+    await tester.tap(find.byTooltip('Collapse sidebar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Expand sidebar'));
+    await tester.pumpAndSettle();
 
     await tester.runAsync(() => db.close());
   });

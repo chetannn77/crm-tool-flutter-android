@@ -10,6 +10,7 @@ import 'core/theme/app_theme.dart';
 import 'data/local/app_database.dart';
 import 'data/repositories/crm_repository.dart';
 import 'services/app_lock_service.dart';
+import 'services/desktop_shell_service.dart';
 import 'services/notification_service.dart';
 import 'services/update_service.dart';
 import 'state/crm_controller.dart';
@@ -29,6 +30,10 @@ Future<void> main() async {
     } catch (_) {
       // Older devices fall back seamlessly to default refresh rate.
     }
+  }
+
+  if (!kIsWeb && Platform.isWindows) {
+    await DesktopShellService.instance.initializeWindowBeforeRun();
   }
 
   SupabaseClient? supabaseClient;
@@ -54,10 +59,22 @@ Future<void> main() async {
     supabase: supabaseClient,
   );
 
+  NotificationService.instance.setInAppBannerCallback((title, body) {
+    controller.desktopBanner.value = (title: title, body: body);
+  });
+
   await NotificationService.instance.initialize(
-    onTap: (_) => controller.setTab(0),
+    onTap: (_) {
+      controller.setTab(0);
+      if (!kIsWeb && Platform.isWindows) {
+        DesktopShellService.instance.restoreWindow();
+      }
+    },
   );
   await controller.initialize();
+  if (!kIsWeb && Platform.isWindows) {
+    await DesktopShellService.instance.attachController(controller);
+  }
 
   runApp(CrmToolApp(controller: controller));
 }

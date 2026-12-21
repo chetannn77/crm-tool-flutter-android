@@ -169,11 +169,14 @@ class _PaymentsTabState extends State<PaymentsTab> {
                               deal: deal,
                               client: clients[deal.clientId],
                             );
-                            await PdfStatementService.sharePdf(
+                            final saved = await PdfStatementService.sharePdf(
                               bytes: bytes,
                               fileName: '${pay.receiptNumber}.pdf',
                               subject: 'Payment Receipt ${pay.receiptNumber}',
                             );
+                            if (saved != null && context.mounted) {
+                              showSavedFileSnackBar(context, saved, 'Receipt PDF');
+                            }
                           },
                         ),
                       ),
@@ -186,6 +189,98 @@ class _PaymentsTabState extends State<PaymentsTab> {
                   title: _filter == 'pending'
                       ? 'No pending client balances'
                       : 'No deals in this payment filter',
+                )
+              else if (MediaQuery.sizeOf(context).width >= 1000)
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    const gap = 12.0;
+                    final cardWidth = (constraints.maxWidth - gap) / 2;
+                    return Wrap(
+                      spacing: gap,
+                      runSpacing: 10,
+                      children: [
+                        for (final deal in filteredDeals)
+                          SizedBox(
+                            width: cardWidth,
+                            child: Card(
+                              child: InkWell(
+                                onTap: () => showCrmSheet(
+                                  context: context,
+                                  builder: (_) => DealDetailSheet(controller: c, dealId: deal.id),
+                                ),
+                                borderRadius: BorderRadius.circular(14),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(15),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          StagePill(stage: deal.stage),
+                                          Text(
+                                            deal.pendingPaise == 0 ? 'Settled' : 'Balance Due',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: deal.pendingPaise == 0 ? p.success : p.warn,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(deal.workTitle, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                                      Text(
+                                        '${clients[deal.clientId]?.name ?? 'Client'} · ${clients[deal.clientId]?.phone ?? ''}',
+                                        style: TextStyle(color: p.muted, fontSize: 13),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Row(
+                                        children: [
+                                          Expanded(child: _PayMetric(label: 'Confirmed', value: MoneyFormat.formatInr(deal.effectiveAmountPaise))),
+                                          Expanded(child: _PayMetric(label: 'Received', value: MoneyFormat.formatInr(deal.receivedAmountPaise))),
+                                          Expanded(child: _PayMetric(label: 'Pending', value: MoneyFormat.formatInr(deal.pendingPaise))),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Wrap(
+                                        spacing: 8,
+                                        children: [
+                                          FilledButton.icon(
+                                            onPressed: () => showCrmSheet(
+                                              context: context,
+                                              builder: (_) => RecordPaymentSheet(controller: c, deal: deal),
+                                            ),
+                                            icon: const Icon(Icons.add, size: 17),
+                                            label: const Text('Record Payment'),
+                                          ),
+                                          if (deal.pendingPaise > 0 && clients[deal.clientId] != null)
+                                            OutlinedButton.icon(
+                                              onPressed: () => launchExternalSafely(
+                                                context,
+                                                ContactUtils.buildWhatsAppUri(
+                                                  phone: clients[deal.clientId]!.phone,
+                                                  message: ContactUtils.stageWhatsAppMessage(
+                                                    client: clients[deal.clientId]!,
+                                                    deal: deal,
+                                                    companyName: c.profile.displayName,
+                                                  ),
+                                                ),
+                                              ),
+                                              icon: Icon(Icons.chat_bubble_outline, size: 16, color: p.success),
+                                              label: Text('Remind', style: TextStyle(color: p.success)),
+                                            ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
                 )
               else
                 for (final deal in filteredDeals)

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
@@ -821,5 +822,125 @@ class SyncEngine {
             );
       }
     });
+  }
+}
+
+/// Coalesces bursts of Supabase Realtime postgres_changes events into a single
+/// debounced sync pull, scheduling at most one trailing run if events arrive
+/// while a sync is already in flight.
+class RealtimeDebouncer {
+  RealtimeDebouncer({
+    required this.onTrigger,
+    this.delay = const Duration(milliseconds: 650),
+  });
+
+  final Future<void> Function() onTrigger;
+  final Duration delay;
+
+  Timer? _timer;
+  bool _running = false;
+  bool _dirtyDuringRun = false;
+  bool _disposed = false;
+
+  void schedule() {
+    if (_disposed) return;
+    if (_running) {
+      _dirtyDuringRun = true;
+      return;
+    }
+    _timer?.cancel();
+    _timer = Timer(delay, () => unawaited(_fire()));
+  }
+
+  Future<void> _fire() async {
+    if (_disposed || _running) return;
+    _running = true;
+    try {
+      await onTrigger();
+    } finally {
+      _running = false;
+      if (_dirtyDuringRun && !_disposed) {
+        _dirtyDuringRun = false;
+        schedule();
+      }
+    }
+  }
+
+  void cancel() {
+    _timer?.cancel();
+    _timer = null;
+    _dirtyDuringRun = false;
+  }
+
+  void dispose() {
+    _disposed = true;
+    cancel();
+  }
+}
+
+abstract class RealtimeSubscriptionHandle {
+  Future<void> dispose();
+}
+
+class _SupabaseRealtimeHandle implements RealtimeSubscriptionHandle {
+  _SupabaseRealtimeHandle(this._client, this._channel);
+
+  final SupabaseClient _client;
+  final RealtimeChannel _channel;
+  bool _disposed = false;
+
+  @override
+  Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
+    try {
+      await _client.removeChannel(_channel);
+    } catch (_) {
+      // Safe on offline shutdown or already-closed socket.
+    }
+  }
+}
+
+/// Subscribes to live Supabase Realtime changes across clients, deals,
+/// deal_activities, and deal_payments so Android & Windows stay in sync.
+class SupabaseRealtimeBridge {
+  SupabaseRealtimeBridge._();
+
+  static const List<String> watchedTables = [
+    'clients',
+    'deals',
+    'deal_activities',
+    'deal_payments',
+  ];
+
+  static RealtimeSubscriptionHandle subscribe({
+    required SupabaseClient client,
+    required String workspaceId,
+    required RemoteBackendKind backendKind,
+    required void Function(String table) onChange,
+  }) {
+    final channelName = 'crm-tool-sync-$workspaceId';
+    final channel = client.channel(channelName);
+
+    final filter = backendKind == RemoteBackendKind.multiTenant
+        ? PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'workspace_id',
+            value: workspaceId,
+          )
+        : null;
+
+    for (final table in watchedTables) {
+      channel.onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: table,
+        filter: filter,
+        callback: (_) => onChange(table),
+      );
+    }
+
+    channel.subscribe();
+    return _SupabaseRealtimeHandle(client, channel);
   }
 }

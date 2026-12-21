@@ -1,30 +1,14 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter/foundation.dart';
 import 'package:local_auth/local_auth.dart';
 
-abstract class SecureKVStore {
-  Future<String?> read(String key);
-  Future<void> write(String key, String value);
-  Future<void> delete(String key);
-}
+import 'secure_kv_store.dart';
 
-class FlutterSecureKVStore implements SecureKVStore {
-  const FlutterSecureKVStore([this._storage = const FlutterSecureStorage()]);
-  final FlutterSecureStorage _storage;
-
-  @override
-  Future<String?> read(String key) => _storage.read(key: key);
-
-  @override
-  Future<void> write(String key, String value) =>
-      _storage.write(key: key, value: value);
-
-  @override
-  Future<void> delete(String key) => _storage.delete(key: key);
-}
+export 'secure_kv_store.dart' show SecureKVStore, SafeSecureKVStore, EncryptedFileKVStore;
 
 class AppLockConfig {
   const AppLockConfig({
@@ -80,7 +64,7 @@ class AppLockService {
   AppLockService({
     SecureKVStore? store,
     LocalAuthentication? localAuth,
-  })  : _store = store ?? const FlutterSecureKVStore(),
+  })  : _store = store ?? SafeSecureKVStore(),
         _localAuth = localAuth ?? LocalAuthentication();
 
   final SecureKVStore _store;
@@ -199,6 +183,7 @@ class AppLockService {
   }
 
   Future<bool> canUseBiometrics() async {
+    if (kIsWeb || !Platform.isAndroid) return false;
     try {
       return await _localAuth.canCheckBiometrics &&
           await _localAuth.isDeviceSupported();
@@ -208,6 +193,7 @@ class AppLockService {
   }
 
   Future<bool> authenticateWithBiometrics() async {
+    if (kIsWeb || !Platform.isAndroid) return false;
     try {
       return await _localAuth.authenticate(
         localizedReason: 'Unlock CRM TOOL workspace',

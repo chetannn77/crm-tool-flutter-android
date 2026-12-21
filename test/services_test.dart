@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:crm_tool/data/local/app_database.dart';
 import 'package:crm_tool/data/repositories/crm_repository.dart';
@@ -9,11 +10,17 @@ import 'package:crm_tool/domain/services/statement_calculator.dart';
 import 'package:crm_tool/domain/utils/contact_utils.dart';
 import 'package:crm_tool/services/app_lock_service.dart';
 import 'package:crm_tool/services/backup_service.dart';
+import 'package:crm_tool/services/desktop_shell_service.dart';
 import 'package:crm_tool/services/pdf_statement_service.dart';
 import 'package:crm_tool/services/update_service.dart';
+import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:local_auth/local_auth.dart';
+import 'package:path/path.dart' as p;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _MemoryKVStore implements SecureKVStore {
@@ -213,7 +220,7 @@ void main() {
           'playStoreUrl': 'https://play.google.com/store/apps/details?id=com.crmtool.app',
           'actionLabel': 'Update on Play',
         },
-      }, currentVersion: '1.0.0');
+      }, currentVersion: '1.0.0', targetPlatform: 'android');
 
       expect(newer.updateAvailable, isTrue);
       expect(newer.latestVersion, '1.2.0');
@@ -224,7 +231,7 @@ void main() {
           'latestVersion': '1.5.0',
           'apkUrl': 'http://insecure.example.com/app.apk',
         },
-      }, currentVersion: '1.0.0');
+      }, currentVersion: '1.0.0', targetPlatform: 'android');
       expect(unsafe.actionUrl, '');
 
       final githubApk = UpdateService.evaluateManifest({
@@ -235,7 +242,7 @@ void main() {
           'apkUrl': 'https://github.com/chetannn77/crm-tool-flutter-android/releases/latest/download/app-release.apk',
           'playStoreUrl': '',
         },
-      }, currentVersion: '1.0.0');
+      }, currentVersion: '1.0.0', targetPlatform: 'android');
       expect(githubApk.updateAvailable, isTrue);
       expect(githubApk.actionUrl, endsWith('/app-release.apk'));
       expect(githubApk.actionLabel, 'Download Update (APK)');
@@ -387,6 +394,243 @@ void main() {
       expect(ContactUtils.friendlyError(jwt401), contains('Session expired'));
     });
   });
+
+  group('RealtimeDebouncer Lifecycle', () {
+    test('coalesces bursts, schedules one trailing run if busy, and stops after dispose', () async {
+      var calls = 0;
+      var releaseFirst = false;
+      final debouncer = RealtimeDebouncer(
+        delay: const Duration(milliseconds: 30),
+        onTrigger: () async {
+          calls++;
+          if (calls == 1) {
+            while (!releaseFirst) {
+              await Future<void>.delayed(const Duration(milliseconds: 5));
+            }
+          }
+        },
+      );
+
+      debouncer.schedule();
+      debouncer.schedule();
+      debouncer.schedule();
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(calls, 1);
+
+      // Event during in-flight sync triggers exactly one trailing sync.
+      debouncer.schedule();
+      debouncer.schedule();
+      releaseFirst = true;
+      await Future<void>.delayed(const Duration(milliseconds: 90));
+      expect(calls, 2);
+
+      // Disposed debouncer never fires again.
+      debouncer.dispose();
+      debouncer.schedule();
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(calls, 2);
+    });
+  });
+
+  group('Dual-Platform UpdateService & SHA-256 Verification', () {
+    test('supports v1.0.0 legacy and v1.1.0 dual-platform version.json formats', () {
+      expect(UpdateService.compareSemver('1.1.0', '1.0.0'), 1);
+      expect(UpdateService.compareSemver('v1.1.0', '1.0.9'), 1);
+      expect(UpdateService.compareSemver('1.0.0', '1.1.0'), -1);
+
+      // Legacy v1.0.0 manifest format
+      final legacy = UpdateService.evaluateManifest({
+        'latestVersion': '1.1.0',
+        'android': {
+          'latestVersion': '1.1.0',
+          'apkUrl': 'https://github.com/chetannn77/crm-tool-flutter-android/releases/latest/download/app-release.apk',
+        },
+      }, currentVersion: '1.0.0', targetPlatform: 'android');
+      expect(legacy.updateAvailable, isTrue);
+      expect(legacy.latestVersion, '1.1.0');
+      expect(legacy.sha256, '');
+
+      // New v1.1.0 dual-platform flat + nested manifest format
+      final manifest = {
+        'latestVersion': '1.2.0',
+        'apkUrl': 'https://github.com/chetannn77/crm-tool-flutter-android/releases/latest/download/app-release.apk',
+        'apkSha256': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        'windowsVersion': '1.2.0',
+        'windowsUrl': 'https://github.com/chetannn77/crm-tool-flutter-android/releases/latest/download/CRM-TOOL-Setup-v1.2.0.exe',
+        'windowsPortableUrl': 'https://github.com/chetannn77/crm-tool-flutter-android/releases/latest/download/CRM-TOOL-Windows-v1.2.0-portable.zip',
+        'windowsSha256': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+        'changelog': 'Fast realtime sync\nWindows desktop support',
+      };
+
+      final androidRes = UpdateService.evaluateManifest(
+        manifest,
+        currentVersion: '1.1.0',
+        targetPlatform: 'android',
+      );
+      expect(androidRes.updateAvailable, isTrue);
+      expect(androidRes.actionUrl, endsWith('/app-release.apk'));
+      expect(androidRes.sha256.length, 64);
+
+      final winRes = UpdateService.evaluateManifest(
+        manifest,
+        currentVersion: '1.1.0',
+        targetPlatform: 'windows',
+      );
+      expect(winRes.updateAvailable, isTrue);
+      expect(winRes.actionUrl, endsWith('/CRM-TOOL-Setup-v1.2.0.exe'));
+      expect(winRes.portableUrl, endsWith('-portable.zip'));
+      expect(winRes.sha256.length, 64);
+      expect(winRes.changelog.length, 2);
+
+      // Windows falls back to latestVersion if windowsVersion omitted
+      final winFallback = UpdateService.evaluateManifest({
+        'latestVersion': '1.3.0',
+        'windowsUrl': 'https://example.com/setup.exe',
+      }, currentVersion: '1.1.0', targetPlatform: 'windows');
+      expect(winFallback.updateAvailable, isTrue);
+      expect(winFallback.latestVersion, '1.3.0');
+    });
+
+    test('verifies SHA-256 checksums and rejects tampered downloads', () async {
+      final payload = utf8.encode('crm-tool-binary-payload');
+      final goodHex = sha256.convert(payload).toString();
+      expect(UpdateService.verifySha256(payload, goodHex), isTrue);
+      expect(UpdateService.verifySha256(payload, goodHex.toUpperCase()), isTrue);
+      expect(UpdateService.verifySha256(payload, ''), isTrue);
+      expect(UpdateService.verifySha256(payload, '0' * 64), isFalse);
+
+      final tmpDir = await Directory.systemTemp.createTemp('crm_upd_test_');
+      try {
+        final okUpdater = UpdateService(client: _StaticBytesHttpClient(payload));
+        final file = await okUpdater.downloadUpdateFile(
+          url: 'https://example.com/app-release.apk',
+          fileName: 'app-release.apk',
+          expectedSha256: goodHex,
+          targetDirectory: tmpDir,
+        );
+        expect(await file.exists(), isTrue);
+        expect(await UpdateService.computeFileSha256(file), goodHex);
+
+        final badUpdater = UpdateService(client: _StaticBytesHttpClient(utf8.encode('corrupt')));
+        await expectLater(
+          () => badUpdater.downloadUpdateFile(
+            url: 'https://example.com/app-release.apk',
+            fileName: 'bad-release.apk',
+            expectedSha256: goodHex,
+            targetDirectory: tmpDir,
+          ),
+          throwsFormatException,
+        );
+        expect(await File(p.join(tmpDir.path, 'bad-release.apk')).exists(), isFalse);
+      } finally {
+        await tmpDir.delete(recursive: true);
+      }
+    });
+  });
+
+  group('Drift v1.0.0 Data Preservation & Windows Safe Storage', () {
+    test('preserves existing v1.0.0 SQLite records intact on reopen', () async {
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+      final tmpDir = await Directory.systemTemp.createTemp('crm_db_preserve_');
+      try {
+        final dbFile = File(p.join(tmpDir.path, 'crm_tool_offline.sqlite'));
+        final db1 = AppDatabase(NativeDatabase(dbFile));
+        final repo1 = CrmRepository(db1);
+        await repo1.loadWorkspace(workspaceId: 'w1', userId: 'u1');
+        final deal = await repo1.createQuickInquiry(
+          workspaceId: 'w1',
+          newClientName: 'Preserved Client',
+          newClientPhone: '+919811223344',
+          workTitle: 'SS Railing Upgrade',
+          quotedAmountPaise: 9000000,
+        );
+        await repo1.recordPayment(
+          deal: deal,
+          amountPaise: 3000000,
+          paymentMode: 'UPI',
+          paymentDate: '2026-12-19',
+        );
+        await db1.close();
+
+        // Reopen existing file as v1.1.0 AppDatabase
+        final db2 = AppDatabase(NativeDatabase(dbFile));
+        final repo2 = CrmRepository(db2);
+        final snap = await repo2.loadWorkspace(workspaceId: 'w1', userId: 'u1');
+        expect(snap.clients.single.name, 'Preserved Client');
+        expect(snap.deals.single.workTitle, 'SS Railing Upgrade');
+        expect(snap.deals.single.receivedAmountPaise, 3000000);
+        expect(snap.payments.single.amountPaise, 3000000);
+        await db2.close();
+      } finally {
+        await tmpDir.delete(recursive: true);
+      }
+    });
+
+    test('EncryptedFileKVStore round-trips, rejects tampering, and SafeSecureKVStore falls back cleanly', () async {
+      final tmpDir = await Directory.systemTemp.createTemp('crm_kv_test_');
+      try {
+        final fallback = EncryptedFileKVStore(baseDirectory: tmpDir);
+        final safe = SafeSecureKVStore(
+          primary: _ThrowingKVStore(),
+          fallback: fallback,
+        );
+        final lock = AppLockService(store: safe, localAuth: LocalAuthentication());
+        await lock.enablePin(accountId: 'win-user', pin: '4321', timeoutMinutes: 5);
+        await lock.verifyPin('win-user', '4321');
+
+        // Confirm raw encrypted file does not contain plaintext PIN
+        final encFile = File(p.join(tmpDir.path, '.crm_kv.enc'));
+        expect(await encFile.exists(), isTrue);
+        expect(await encFile.readAsString(), isNot(contains('4321')));
+
+        // Windows desktop safely reports biometrics unavailable
+        if (Platform.isWindows) {
+          expect(await lock.canUseBiometrics(), isFalse);
+          expect(await lock.authenticateWithBiometrics(), isFalse);
+        }
+
+        // Tampering with ciphertext causes clean rejection (returns null)
+        final rawMap = jsonDecode(await encFile.readAsString()) as Map<String, dynamic>;
+        rawMap['c'] = base64Encode(utf8.encode('tampered'));
+        await encFile.writeAsString(jsonEncode(rawMap));
+        expect(await fallback.read('crm_app_lock_win-user'), isNull);
+
+        // WindowPrefs clamps below-min sizes to 1100x700
+        final clamped = WindowPrefs.fromJson({'width': 600, 'height': 400, 'maximized': true});
+        expect(clamped.width, 1100);
+        expect(clamped.height, 700);
+        expect(clamped.maximized, isTrue);
+        expect(clamped.minimizeToTray, isTrue);
+      } finally {
+        await tmpDir.delete(recursive: true);
+      }
+    });
+  });
+}
+
+class _ThrowingKVStore implements SecureKVStore {
+  @override
+  Future<void> delete(String key) async => throw PlatformException(code: 'ACCESS_DENIED');
+
+  @override
+  Future<String?> read(String key) async => throw PlatformException(code: 'ACCESS_DENIED');
+
+  @override
+  Future<void> write(String key, String value) async => throw PlatformException(code: 'ACCESS_DENIED');
+}
+
+class _StaticBytesHttpClient extends http.BaseClient {
+  _StaticBytesHttpClient(this.bytes);
+  final List<int> bytes;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    return http.StreamedResponse(
+      Stream<List<int>>.value(bytes),
+      200,
+      contentLength: bytes.length,
+    );
+  }
 }
 
 class _MockHarvaRemoteApi implements HarvaRemoteApi {

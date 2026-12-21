@@ -1,11 +1,13 @@
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../domain/models/crm_models.dart';
 import '../domain/services/statement_calculator.dart';
@@ -394,16 +396,47 @@ class PdfStatementService {
     );
   }
 
-  static Future<void> sharePdf({
+  /// On Android shares via native sheet; on Windows opens native Save As dialog
+  /// and returns the saved [File] so UI can show Open File / Open Folder actions.
+  static Future<File?> sharePdf({
     required Uint8List bytes,
     required String fileName,
     required String subject,
   }) async {
+    if (!kIsWeb && Platform.isWindows) {
+      final savedUri = await FilePicker.saveFile(
+        dialogTitle: 'Save PDF Statement',
+        fileName: fileName,
+        bytes: bytes,
+        mimeType: 'application/pdf',
+      );
+      if (savedUri == null) return null;
+      final savedPath = savedUri.toFilePath(windows: true);
+      final file = File(savedPath);
+      if (!await file.exists()) {
+        await file.writeAsBytes(bytes, flush: true);
+      }
+      return file;
+    }
+
     final dir = await getTemporaryDirectory();
     final file = File(p.join(dir.path, fileName));
     await file.writeAsBytes(bytes, flush: true);
     await SharePlus.instance.share(
       ShareParams(files: [XFile(file.path, mimeType: 'application/pdf')], subject: subject),
     );
+    return file;
+  }
+
+  static Future<void> openFile(File file) async {
+    if (!kIsWeb && Platform.isWindows) {
+      await launchUrl(Uri.file(file.path));
+    }
+  }
+
+  static Future<void> openContainingFolder(File file) async {
+    if (!kIsWeb && Platform.isWindows) {
+      await Process.run('explorer.exe', ['/select,', file.path]);
+    }
   }
 }

@@ -57,10 +57,22 @@ class CrmController extends ChangeNotifier {
 
   WorkspaceSnapshot? _snapshot;
   HarvaSupabaseSyncGateway? _harvaGateway;
+  RealtimeSubscriptionHandle? _realtimeSub;
+  late final RealtimeDebouncer _realtimeDebouncer = RealtimeDebouncer(
+    onTrigger: () => syncNow(),
+  );
+  bool _resyncQueued = false;
+  DateTime? _lastSyncSuccessAt;
   final Map<String, String> _localClearedToday = {};
   UpdateCheckResult? _updateResult;
   bool _updateDismissed = false;
   DateTime? _backgroundedAt;
+
+  /// Incremented on Ctrl+K / Ctrl+F so the active tab focuses its search field.
+  final ValueNotifier<int> searchFocusTick = ValueNotifier<int>(0);
+  /// Non-null when desktop toast notifications fall back to an in-app banner.
+  final ValueNotifier<({String title, String body})?> desktopBanner =
+      ValueNotifier<({String title, String body})?>(null);
 
   StreamSubscription<AuthState>? _authSub;
   int _selectedTabIndex = 0;
@@ -150,6 +162,7 @@ class CrmController extends ChangeNotifier {
           _recoveryMode = true;
           notifyListeners();
         } else if (data.event == AuthChangeEvent.signedOut) {
+          unawaited(_stopRealtime());
           _authenticated = false;
           _recoveryMode = false;
           _snapshot = null;
@@ -188,7 +201,63 @@ class CrmController extends ChangeNotifier {
   @override
   void dispose() {
     unawaited(_authSub?.cancel());
+    unawaited(_stopRealtime());
+    _realtimeDebouncer.dispose();
+    searchFocusTick.dispose();
+    desktopBanner.dispose();
     super.dispose();
+  }
+
+  void requestSearchFocus() {
+    if (_selectedTabIndex != 0 && _selectedTabIndex != 1) {
+      _selectedTabIndex = 0;
+      notifyListeners();
+    }
+    searchFocusTick.value++;
+  }
+
+  void dismissDesktopBanner() {
+    desktopBanner.value = null;
+  }
+
+  Future<void> _startRealtime() async {
+    final client = _supabase;
+    if (client == null || _localMode || _workspaceId.isEmpty) return;
+    await _stopRealtime();
+    try {
+      _realtimeSub = SupabaseRealtimeBridge.subscribe(
+        client: client,
+        workspaceId: _workspaceId,
+        backendKind: _backendKind,
+        onChange: (_) => _realtimeDebouncer.schedule(),
+      );
+    } catch (_) {
+      // Realtime is an enhancement; offline/manual sync remains resilient.
+    }
+  }
+
+  Future<void> _stopRealtime() async {
+    _realtimeDebouncer.cancel();
+    final sub = _realtimeSub;
+    _realtimeSub = null;
+    if (sub != null) {
+      try {
+        await sub.dispose();
+      } catch (_) {}
+    }
+  }
+
+  void handleWindowFocusRegained() {
+    if (!_authenticated || !canSyncRemote) return;
+    final last = _lastSyncSuccessAt;
+    if (last != null &&
+        DateTime.now().difference(last) < const Duration(seconds: 4)) {
+      return;
+    }
+    if (_realtimeSub == null) {
+      unawaited(_startRealtime());
+    }
+    unawaited(syncNow());
   }
 
   void handleLifecycleState(AppLifecycleState state) async {
@@ -208,6 +277,9 @@ class CrmController extends ChangeNotifier {
       }
       _backgroundedAt = null;
       if (canSyncRemote) {
+        if (_realtimeSub == null) {
+          unawaited(_startRealtime());
+        }
         unawaited(syncNow());
       }
     }
@@ -359,6 +431,7 @@ class CrmController extends ChangeNotifier {
 
     await _reloadSnapshot();
     await syncNow();
+    unawaited(_startRealtime());
     notifyListeners();
   }
 
@@ -387,6 +460,7 @@ class CrmController extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
+    await _stopRealtime();
     await notifications.clearAll();
     if (_supabase != null && !_localMode) {
       await _supabase.auth.signOut(scope: SignOutScope.local);
@@ -396,11 +470,13 @@ class CrmController extends ChangeNotifier {
     _locked = false;
     _snapshot = null;
     _harvaGateway = null;
+    _lastSyncSuccessAt = null;
     _localClearedToday.clear();
     notifyListeners();
   }
 
   Future<void> deleteAccountAndWipe() async {
+    await _stopRealtime();
     await notifications.clearAll();
     if (_supabase != null && !_localMode) {
       if (_backendKind != RemoteBackendKind.harvaShared) {
@@ -414,6 +490,7 @@ class CrmController extends ChangeNotifier {
     _localMode = false;
     _locked = false;
     _snapshot = null;
+    _lastSyncSuccessAt = null;
     notifyListeners();
   }
 
@@ -442,7 +519,11 @@ class CrmController extends ChangeNotifier {
   }
 
   Future<void> syncNow() async {
-    if (!canSyncRemote || _syncing) return;
+    if (!canSyncRemote) return;
+    if (_syncing) {
+      _resyncQueued = true;
+      return;
+    }
     _syncing = true;
     _syncError = '';
     notifyListeners();
@@ -464,6 +545,8 @@ class CrmController extends ChangeNotifier {
         _syncError = ContactUtils.friendlyError(result.rawError!);
       } else if (result.error != null) {
         _syncError = result.error!;
+      } else {
+        _lastSyncSuccessAt = DateTime.now();
       }
       await _reloadSnapshot();
     } catch (e) {
@@ -471,6 +554,12 @@ class CrmController extends ChangeNotifier {
     } finally {
       _syncing = false;
       notifyListeners();
+      if (_resyncQueued) {
+        _resyncQueued = false;
+        if (canSyncRemote && _syncError.isEmpty) {
+          unawaited(syncNow());
+        }
+      }
     }
   }
 

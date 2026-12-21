@@ -26,6 +26,8 @@ android/.gradle/
 /releases/
 *.apk
 *.aab
+*.exe
+*.zip
 
 # IntelliJ related
 *.iml

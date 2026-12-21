@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/config/app_config.dart';
@@ -6,9 +9,11 @@ import '../../domain/models/crm_models.dart';
 import '../../domain/utils/contact_utils.dart';
 import '../../domain/utils/date_utils.dart';
 import '../../services/app_lock_service.dart';
+import '../../services/desktop_shell_service.dart';
 import '../../services/notification_service.dart';
 import '../../state/crm_controller.dart';
 import '../widgets/crm_widgets.dart';
+import '../widgets/update_dialog.dart';
 import 'trash_screen.dart';
 
 class SettingsTab extends StatefulWidget {
@@ -271,7 +276,7 @@ class _SettingsTabState extends State<SettingsTab> {
             const SizedBox(height: 12),
             Text(
               '• Client contacts, deals, notes, and payment records belong strictly to your authenticated workspace.\n'
-              '• Local data stays stored on-device via SQLite; App Lock PIN hashes and session credentials use Android Keystore encryption.\n'
+              '• Local data stays stored on-device via SQLite; App Lock PIN hashes and session credentials use OS-protected secure storage.\n'
               '• Automatic OS cloud backup (allowBackup) is disabled to protect customer PII.\n'
               '• You may export a full JSON/CSV backup or permanently delete your account and cloud workspace at any time from Settings.',
               style: TextStyle(fontSize: 13.5, height: 1.5, color: ctx.palette.muted),
@@ -350,9 +355,13 @@ class _SettingsTabState extends State<SettingsTab> {
     final sched = prefs.schedule;
     final upd = c.updateResult;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
-      children: [
+    final isWide = MediaQuery.sizeOf(context).width >= 1000;
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: isWide ? 960 : double.infinity),
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(isWide ? 24 : 16, 12, isWide ? 24 : 16, 36),
+          children: [
         const Text('Settings', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
         const SizedBox(height: 2),
         Text(
@@ -642,7 +651,49 @@ class _SettingsTabState extends State<SettingsTab> {
         ),
         const SizedBox(height: 14),
 
-        // 5. App Updates
+        // 5. Windows Desktop Preferences (Windows only)
+        if (!kIsWeb && Platform.isWindows) ...[
+          _SectionCard(
+            title: 'WINDOWS DESKTOP',
+            child: Column(
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Minimize to System Tray on Close', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+                  subtitle: Text('Keep live sync & follow-up reminders running in the background', style: TextStyle(fontSize: 12, color: p.muted)),
+                  value: DesktopShellService.instance.minimizeToTray,
+                  onChanged: (v) async {
+                    await DesktopShellService.instance.setMinimizeToTray(v);
+                    if (mounted) setState(() {});
+                  },
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => DesktopShellService.instance.openDataFolder(),
+                        icon: const Icon(Icons.folder_open_rounded, size: 18),
+                        label: const Text('Open Local Data Folder'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => DesktopShellService.instance.quitCleanly(),
+                        icon: Icon(Icons.exit_to_app_rounded, size: 18, color: p.danger),
+                        label: Text('Quit App', style: TextStyle(color: p.danger)),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
+
+        // 6. App Updates
         _SectionCard(
           title: 'APP VERSION & UPDATES',
           child: Column(
@@ -668,7 +719,11 @@ class _SettingsTabState extends State<SettingsTab> {
               if (upd != null && upd.updateAvailable && upd.actionUrl.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 FilledButton.icon(
-                  onPressed: () => launchExternalSafely(context, Uri.parse(upd.actionUrl)),
+                  onPressed: () => showUpdateInstallDialog(
+                    context: context,
+                    updater: c.updater,
+                    update: upd,
+                  ),
                   icon: const Icon(Icons.system_update_rounded, size: 18),
                   label: Text('${upd.actionLabel} (v${upd.latestVersion})'),
                 ),
@@ -676,7 +731,9 @@ class _SettingsTabState extends State<SettingsTab> {
             ],
           ),
         ),
-      ],
+          ],
+        ),
+      ),
     );
   }
 }

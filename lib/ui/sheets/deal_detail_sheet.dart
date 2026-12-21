@@ -484,11 +484,14 @@ class _DealDetailSheetState extends State<DealDetailSheet> {
                           deal: deal,
                           client: client,
                         );
-                        await PdfStatementService.sharePdf(
+                        final saved = await PdfStatementService.sharePdf(
                           bytes: bytes,
                           fileName: '${pay.receiptNumber}.pdf',
                           subject: 'Payment Receipt ${pay.receiptNumber}',
                         );
+                        if (saved != null && context.mounted) {
+                          showSavedFileSnackBar(context, saved, 'Receipt PDF');
+                        }
                       },
                     ),
                   ),
